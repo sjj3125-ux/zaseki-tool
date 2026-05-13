@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>座席表メーカー【先生用】</title>
+<script src="./js/xlsx.full.min.js" onerror="window._xlsxFailed=true"></script>
+<style>
+
+:root{--bg:#f0f4f8;--surface:#fff;--surface2:#e8edf3;--border:#c8d3df;--border-strong:#9aaecc;--navy:#1a3a5c;--navy-l:#2a5080;--accent:#c84b2f;--accent-l:#e8634a;--green:#2d6a4f;--green-l:#40916c;--text:#1a2530;--text-m:#5a6e80;--desk-bg:#f0f7ff;--desk-bd:#7aaad0;--desk-fill:#e0f4e8;--desk-fill-bd:#4a9e72;--sh:0 2px 8px rgba(20,40,80,.1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{background:var(--navy);color:#fff;padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+header h1{font-size:16px;font-weight:700;letter-spacing:.05em}
+header h1 span{color:#88c0f0}
+header h1 .badge{font-size:10px;background:#4a8;padding:2px 7px;border-radius:10px;margin-left:8px;vertical-align:middle;letter-spacing:0}
+.steps{display:flex}
+.steps .st{padding:4px 14px;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.4);cursor:pointer;transition:.2s;font-size:12px;font-weight:500}
+.steps .st:first-child{border-radius:20px 0 0 20px}
+.steps .st:last-child{border-radius:0 20px 20px 0}
+.steps .st.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps .st.done{background:rgba(255,255,255,.1);color:rgba(255,255,255,.65)}
+main{max-width:1060px;margin:0 auto;padding:24px 20px 64px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 26px;margin-bottom:16px;box-shadow:var(--sh)}
+.panel h2{font-size:13px;font-weight:700;color:var(--navy);letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--surface2);display:flex;align-items:center;gap:8px}
+.panel h2 .ic{width:20px;height:20px;background:var(--navy);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.tab-bar{display:flex;margin-bottom:12px;border:1px solid var(--border);border-radius:8px;overflow:hidden;width:fit-content}
+.tab-btn{padding:6px 16px;font-size:13px;font-family:inherit;font-weight:500;border:none;background:var(--surface2);color:var(--text-m);cursor:pointer;transition:.15s}
+.tab-btn.active{background:var(--navy);color:#fff}
+.tab-pane{display:none}.tab-pane.active{display:block}
+textarea{width:100%;height:130px;padding:10px;font-family:Consolas,"Courier New",monospace;font-size:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);resize:vertical;outline:none;transition:border-color .2s;line-height:1.6}
+textarea:focus{border-color:var(--navy-l)}
+label{display:block;font-size:11px;font-weight:700;color:var(--text-m);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px}
+input[type=number],input[type=text],select{padding:6px 9px;font-family:inherit;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--text);outline:none;transition:border-color .2s}
+input[type=number]:focus,select:focus{border-color:var(--navy-l)}
+.fr{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.fg{display:flex;flex-direction:column}
+.btn{padding:7px 18px;font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.04em;border:none;border-radius:8px;cursor:pointer;transition:.15s}
+.btn-p{background:var(--navy);color:#fff}.btn-p:hover{background:var(--navy-l)}
+.btn-a{background:var(--accent);color:#fff}.btn-a:hover{background:var(--accent-l)}
+.btn-g{background:var(--green);color:#fff}.btn-g:hover{background:var(--green-l)}
+.btn-o{background:transparent;color:var(--text-m);border:1px solid var(--border)}.btn-o:hover{background:var(--surface2)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.drop-zone{border:2px dashed var(--border-strong);border-radius:10px;padding:20px;text-align:center;background:var(--surface2);cursor:pointer;transition:.2s;color:var(--text-m);font-size:13px}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--navy);background:#dde8f4;color:var(--navy)}
+.drop-zone .di{font-size:24px;margin-bottom:5px}
+.drop-zone input{display:none}
+.col-sel-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;padding:10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
+.col-sel-item{display:flex;flex-direction:column;gap:4px;min-width:120px}
+.col-sel-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;margin-bottom:2px}
+.col-sel-badge.req{background:var(--navy);color:#fff}
+.col-sel-badge.opt{background:var(--surface);border:1px solid var(--border);color:var(--text-m)}
+.prev-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;margin-top:8px;max-height:90px;overflow-y:auto;font-size:12px;font-family:Consolas,"Courier New",monospace;color:var(--text-m);line-height:1.8}
+.np{display:inline-block;background:var(--navy);color:#fff;border-radius:4px;padding:1px 7px;margin:2px;font-size:11px}
+.cb{display:inline-flex;align-items:center;background:var(--accent);color:#fff;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;margin-left:7px}
+.page{display:none}.page.active{display:block}
+.alert{padding:8px 12px;border-radius:8px;font-size:12px;margin-top:8px}
+.alert-e{background:#ffeaea;border:1px solid #f5a0a0;color:#c00}
+.alert-s{background:#eafaf1;border:1px solid #8ecca8;color:#1a6040}
+.alert-i{background:#eaf2ff;border:1px solid #90b8f0;color:#1a3a7a}
+.info-bar{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 13px;margin-bottom:12px;font-size:12px;color:var(--text-m);display:flex;gap:14px;flex-wrap:wrap}
+.info-bar strong{color:var(--text)}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.tdiv{width:1px;height:24px;background:var(--border);margin:0 2px}
+.primary-block{display:flex;align-items:center;gap:7px;background:var(--navy);border-radius:10px;padding:5px 10px;flex-wrap:wrap}
+.primary-block label{color:rgba(255,255,255,.85);font-size:11px;margin:0;text-transform:none;font-weight:500;letter-spacing:0}
+.primary-block input[type=number]{width:50px;height:28px;font-size:12px;padding:4px 7px}
+.primary-block input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+.cl-layout{display:flex;gap:18px;align-items:flex-start}
+.cl-main{flex:1;min-width:0}
+.cl-side{width:180px;flex-shrink:0}
+.cl-wrap{overflow-x:auto;padding:4px}
+.classroom{background:#dde5cc;border:2px solid var(--border-strong);border-radius:10px;padding:16px;min-width:300px;width:fit-content;margin:0 auto}
+.blackboard{background:#1e3329;border:4px solid #2a4a38;border-radius:6px;height:48px;display:flex;align-items:center;justify-content:center;color:#e8e0d0;font-size:12px;letter-spacing:.25em;margin-bottom:8px;box-shadow:inset 0 2px 8px rgba(0,0,0,.3)}
+.t-desk-area{display:flex;justify-content:center;margin-bottom:16px}
+.t-desk{background:#c8a96e;border:2px solid #9a7840;border-radius:6px;padding:5px 24px;font-size:12px;font-weight:700;color:#4a3010;letter-spacing:.1em;box-shadow:0 3px 0 #9a7840}
+.sg-body{display:flex;flex-direction:column;align-items:center}
+.sg-row{display:flex;align-items:center}
+.sg-rlbl{font-size:9px;color:var(--text-m);font-family:Consolas,"Courier New",monospace;width:22px;text-align:right;padding-right:5px;flex-shrink:0}
+.seat{width:64px;height:50px;margin:3px;border:2px solid var(--desk-bd);border-radius:6px;background:var(--desk-bg);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:var(--text-m);text-align:center;cursor:pointer;transition:.13s;user-select:none;box-shadow:0 2px 0 #7aaad0,0 3px 6px rgba(0,0,0,.07);padding:3px;word-break:break-all;line-height:1.3;position:relative}
+.seat:hover:not(.no-desk){border-color:var(--navy);transform:translateY(-1px)}
+.seat.filled{background:var(--desk-fill);border-color:var(--desk-fill-bd);color:var(--text);font-weight:600;box-shadow:0 2px 0 #4a9e72}
+.seat.drag-over{border-color:var(--accent);background:#fef0ec}
+.seat.drag-src{opacity:.35}
+.seat .sn{position:absolute;top:2px;left:3px;font-size:9px;font-family:Consolas,"Courier New",monospace;color:#ccc}
+.seat.filled .sn{color:#b0cab4}
+.seat.no-desk{visibility:hidden;pointer-events:none;box-shadow:none;border-color:transparent;background:transparent}
+.seat.disabled{background:repeating-linear-gradient(45deg,#e0e8f0 0px,#e0e8f0 4px,#cdd8e8 4px,#cdd8e8 8px);border:2px dashed #a0b8d0;color:#b0c0d0;box-shadow:none;cursor:pointer}
+.seat.disabled .sn{color:#b8c8d8}
+.seat.disabled:hover{border-color:#6090b8;transform:none}
+body.disable-mode .seat:not(.no-desk):not(.disabled){cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8' fill='%23c84b2f' opacity='.8'/%3E%3Cline x1='6' y1='6' x2='14' y2='14' stroke='white' stroke-width='2'/%3E%3Cline x1='14' y1='6' x2='6' y2='14' stroke='white' stroke-width='2'/%3E%3C/svg%3E") 10 10,not-allowed}
+body.disable-mode .seat:not(.no-desk):not(.disabled):hover{background:#fef0ec;border-color:var(--accent);transform:none}
+body.disable-mode .seat.disabled:hover{background:repeating-linear-gradient(45deg,#fef0ec 0,#fef0ec 4px,#f8e4e0 4px,#f8e4e0 8px);border-color:var(--accent-l)}
+.mode-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;border:2px solid var(--accent);background:#fff0ec;color:var(--accent);animation:pulse-badge 1.5s ease-in-out infinite}
+@keyframes pulse-badge{0%,100%{box-shadow:0 0 0 0 rgba(200,75,47,.3)}50%{box-shadow:0 0 0 4px rgba(200,75,47,0)}}
+body.disable-mode .ch{cursor:pointer;border-radius:4px;transition:background .12s,color .12s;background:rgba(45,100,200,.13);color:var(--navy-l)}
+body.disable-mode .ch:hover{background:rgba(200,75,47,.18);color:var(--accent)}
+body.disable-mode .sg-rlbl{cursor:pointer;border-radius:4px;transition:background .12s,color .12s;background:rgba(45,100,200,.13);color:var(--navy-l)}
+body.disable-mode .sg-rlbl:hover{background:rgba(200,75,47,.18);color:var(--accent)}
+.saved-data-section{margin-bottom:18px}
+.saved-data-section h3{font-size:12px;font-weight:700;color:var(--navy);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;padding-bottom:7px;border-bottom:2px solid var(--surface2)}
+.saved-data-grid{display:flex;flex-direction:column;gap:6px}
+.saved-data-row{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;transition:.15s}
+.saved-data-row:hover{border-color:var(--navy-l)}
+.saved-data-info{flex:1;font-size:12px;color:var(--text)}
+.saved-data-info .sdi-main{font-weight:600;margin-bottom:2px}
+.saved-data-info .sdi-sub{font-size:11px;color:var(--text-m)}
+.saved-data-empty{font-size:12px;color:var(--text-m);font-style:italic;padding:6px 0}
+.seat-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;gap:0;overflow:hidden;pointer-events:none}
+.sf-main{font-size:11px;font-weight:600;text-align:center;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:var(--text-m)}
+.seat.filled .sf-main{color:var(--text)}
+.sf-sub{font-size:8.5px;color:#7090b0;text-align:center;line-height:1.25;word-break:break-all;max-width:100%;font-family:Consolas,"Courier New",monospace;margin-top:3px;padding-top:3px;border-top:1px dotted rgba(0,0,0,.15);width:100%}
+.seat.filled .sf-sub{color:#4a8870}
+.classroom[data-fc="2"] .seat:not(.no-desk){height:65px}
+.classroom[data-fc="3"] .seat:not(.no-desk){height:80px}
+.col-ag{width:16px;flex-shrink:0}
+.row-as{height:16px;width:100%;display:flex;align-items:center}
+.row-as-in{flex:1;height:3px;margin:0 4px;background:repeating-linear-gradient(90deg,rgba(42,95,168,.3) 0,rgba(42,95,168,.3) 4px,transparent 4px,transparent 9px);border-radius:2px}
+.ch-row{display:flex;justify-content:center;margin-bottom:3px;padding-left:27px}
+.ch{width:64px;margin:0 3px;font-size:9px;color:var(--text-m);font-family:Consolas,"Courier New",monospace;text-align:center}
+.ch-ag{width:16px}
+.dir-note{text-align:center;font-size:11px;color:var(--text-m);margin-top:10px}
+.sb-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-m);margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.st-list{display:flex;flex-direction:column;gap:3px;max-height:420px;overflow-y:auto}
+.st-chip{padding:6px 9px;background:var(--navy);color:#fff;border-radius:6px;font-size:12px;font-weight:500;cursor:grab;transition:.13s;user-select:none;display:flex;align-items:center;gap:5px}
+.st-chip:hover{background:var(--navy-l);transform:translateX(2px)}
+.st-chip.assigned{opacity:.3;cursor:default}
+.save-indicator{font-size:11px;color:var(--green);font-weight:600;padding:4px 10px;background:#eafaf1;border:1px solid #8ecca8;border-radius:6px;display:none}
+.save-indicator.show{display:inline-flex;align-items:center;gap:5px}
+.room-card{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:14px 18px;cursor:pointer;transition:.15s;margin-bottom:8px}
+.room-card:hover{border-color:var(--navy);background:var(--surface2)}
+.room-card.selected{border-color:var(--accent);background:#fff5f3}
+.room-card h3{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px}
+.room-card p{font-size:11px;color:var(--text-m)}
+select.full{width:100%;padding:8px 10px;font-size:13px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);outline:none;transition:border-color .2s;cursor:pointer}
+select.full:focus{border-color:var(--navy-l)}
+.opt-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
+.prev-assign{padding:10px 14px;background:#fff9e8;border:1px solid #e8d890;border-radius:8px;font-size:12px;color:#6a5820;margin-top:10px}
+.alert-wrap{min-height:36px;display:flex;align-items:center}
+.alert{padding:9px 13px;border-radius:8px;font-size:12px;width:100%}
+.alert-e{background:#ffeaea;border:1px solid #f5a0a0;color:#c00}
+.alert-s{background:#eafaf1;border:1px solid #8ecca8;color:#1a6040}
+.alert-i{background:#eaf2ff;border:1px solid #90b8f0;color:#1a3a7a}
+.save-warning{background:#fff8e1;border:2px solid #f9a825;border-radius:8px;padding:10px 16px;font-size:12px;font-weight:600;color:#795548;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.save-warning .sw-icon{font-size:18px;flex-shrink:0}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal-box{background:#fff;border-radius:12px;padding:24px 28px;min-width:320px;max-width:460px;box-shadow:0 8px 32px rgba(0,0,0,.25)}
+.modal-box h3{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:14px}
+.modal-box .mfg{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.modal-box label{font-size:11px;font-weight:700;color:var(--text-m);letter-spacing:.05em;text-transform:uppercase}
+.modal-box input,.modal-box select{padding:7px 10px;font-family:inherit;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--text);width:100%}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.unassigned-panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-top:14px;transition:box-shadow .2s}
+.unassigned-panel.dp-floating{position:fixed;z-index:400;top:80px;left:50%;transform:translateX(-50%);width:fit-content;max-width:98vw;box-shadow:0 8px 40px rgba(0,0,0,.32);border-radius:10px;margin-top:0;overflow:hidden}
+.unassigned-panel-hdr{padding:7px 13px;font-size:11px;font-weight:700;color:var(--text-m);letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--border);background:var(--surface2);border-radius:8px 8px 0 0;display:flex;align-items:center;gap:8px;user-select:none;min-width:0}
+.dp-floating .unassigned-panel-hdr{cursor:move;border-radius:10px 10px 0 0;background:var(--navy);color:rgba(255,255,255,.9)}
+.dp-floating .unassigned-panel-hdr .up-hint{color:rgba(255,255,255,.6)}
+.unassigned-panel-hdr .up-count{background:var(--accent);color:#fff;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:700}
+.unassigned-panel-hdr .up-hint{margin-left:auto;font-size:10px;font-weight:400;color:var(--text-m);text-transform:none;letter-spacing:0}
+.unassigned-panel-hdr .dp-float-btn{margin-left:8px;padding:2px 8px;font-size:10px;font-family:inherit;font-weight:600;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text-m);cursor:pointer;white-space:nowrap;transition:.15s;text-transform:none;letter-spacing:0;flex-shrink:0}
+.unassigned-panel-hdr .dp-float-btn:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+.dp-floating .unassigned-panel-hdr .dp-float-btn{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3);color:#fff}
+.dp-floating .unassigned-panel-hdr .dp-float-btn:hover{background:rgba(255,255,255,.3)}
+.dp-wrap{height:180px;overflow:auto;resize:both;min-height:60px;min-width:200px;box-sizing:border-box;scrollbar-gutter:stable}
+.dp-floating .dp-wrap{height:300px;max-height:70vh;resize:both}
+.dp-table{width:max-content;min-width:100%;border-collapse:collapse;font-size:11px;font-family:Consolas,"Courier New",monospace;table-layout:fixed}
+.dp-table th{position:sticky;top:0;background:var(--navy);color:#fff;padding:5px 22px 5px 9px;text-align:left;white-space:nowrap;cursor:pointer;user-select:none;border-right:1px solid rgba(255,255,255,.15);z-index:1;min-width:60px;overflow:hidden;text-overflow:ellipsis}
+.dp-table th:first-child{min-width:48px}
+.dp-table th:last-child{min-width:72px;cursor:default;padding-right:9px}
+.dp-table th:hover{background:var(--navy-l)}
+.dp-table th:last-child:hover{background:var(--navy)}
+.dp-table th .sort-ic{margin-left:4px;opacity:.5;font-style:normal}
+.dp-table th.sort-active .sort-ic{opacity:1}
+.col-rh{position:absolute;right:0;top:0;bottom:0;width:6px;cursor:col-resize;background:transparent;z-index:3}
+.col-rh:hover,.col-rh.dragging{background:rgba(255,255,255,.35)}
+.dp-table td{padding:4px 9px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);white-space:nowrap;color:var(--text);vertical-align:middle}
+.dp-table tr{cursor:default}
+.dp-table tbody tr:hover td{background:#e8f0f8}
+.dp-row-assigned td{background:#e0f4e8}
+.dp-row-assigned:not(.dp-row-highlight):hover td{background:#cceedd}
+.dp-row-unassigned td{color:var(--text-m)}
+.dp-row-unassigned:hover td{background:#e0eaff}
+.dp-row-highlight td{background:#fff3b0!important}
+.dp-row-highlight:hover td{background:#ffe980!important}
+.dp-seat-highlight{animation:dp-pulse .7s ease-in-out 3;background:#fff3b0!important;border-color:#f9a825!important}
+@keyframes dp-pulse{0%,100%{box-shadow:0 0 0 0 rgba(249,168,37,.6)}50%{box-shadow:0 0 0 8px rgba(249,168,37,0)}}
+.dp-assigned-badge{display:inline-block;background:var(--green);color:#fff;border-radius:10px;padding:1px 6px;font-size:9px;font-weight:700;margin-left:4px}
+@media print{header,.toolbar,.toolbar-fixed,.cl-side,.info-bar,.steps,.btn,.page:not(.active),.alert-wrap,.modal-overlay{display:none!important}body{background:#fff}main{max-width:none!important;margin:0!important;padding:0!important}.panel{padding:4px!important;box-shadow:none!important;border:none!important}.cl-wrap{overflow:visible;width:fit-content}.classroom{border:2px solid #999;margin:0!important}.seat{box-shadow:none}.cl-layout{display:block}.pt{display:block!important;font-size:18px;font-weight:700;margin-bottom:8px;text-align:center;width:100%}.seat.no-desk{visibility:hidden!important;display:block!important}.sg-body{align-items:flex-start!important}.ch-row{justify-content:flex-start!important}.print-caption{display:block!important}.print-caption-bar{display:none!important}.pii-warning{display:none!important}.save-warning,.modal-overlay,.unassigned-panel{display:none!important}body.teacher-print .classroom{transform:rotate(180deg);transform-origin:center center;}body.teacher-print .classroom .blackboard,body.teacher-print .classroom .t-desk,body.teacher-print .classroom .ch,body.teacher-print .classroom .sg-rlbl,body.teacher-print .classroom .sn,body.teacher-print .classroom .seat-inner{transform:rotate(180deg);}}
+.pt{display:none}
+.print-caption{display:none}
+.print-caption-inner{margin-top:10px;padding:8px 12px;border:1px solid #ccc;border-radius:6px;font-size:13px;color:#333;min-height:28px;outline:none;background:#fff;white-space:pre-wrap;word-break:break-all}
+.print-caption-inner:empty::before{content:attr(data-placeholder);color:#aaa;font-style:italic;pointer-events:none}
+.print-caption-bar{display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;flex-wrap:wrap}
+.toolbar-fixed{position:sticky;top:52px;z-index:90;background:var(--bg);padding:8px 0 6px;border-bottom:1px solid var(--border);margin-bottom:10px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.pii-warning{background:#fff3cd;border:2px solid #f0ad00;border-radius:8px;padding:11px 16px;font-size:13px;font-weight:700;color:#7a4f00;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.pii-warning .pw-icon{font-size:20px;flex-shrink:0}
+</style>
+</head>
+<body>
+<div id="printConfirmOverlay" class="modal-overlay" style="z-index:600" onclick="if(event.target===this){this.classList.remove('show')}">
+  <div class="modal-box" style="max-width:420px">
+    <h3>⚠️ 印刷前の確認</h3>
+    <p id="printConfirmMsg" style="font-size:13px;line-height:1.6;color:var(--text);margin-bottom:18px"></p>
+    <div class="modal-actions">
+      <button class="btn btn-o" onclick="document.getElementById('printConfirmOverlay').classList.remove('show')">キャンセル</button>
+      <button class="btn btn-p" onclick="document.getElementById('printConfirmOverlay').classList.remove('show');doPrint(document.getElementById('printConfirmOverlay').dataset.teacher==='1')">このまま印刷</button>
+    </div>
+  </div>
+</div>
+<header>
+  <h1>座席表<span>メーカー</span><span class="badge">先生用</span></h1>
+  <div class="steps">
+    <div class="st active" id="nav1" onclick="goTo(1)">① 部屋・名簿</div>
+    <div class="st"        id="nav2" onclick="goTo(2)">② 座席表</div>
+  </div>
+</header>
+<main>
+<div class="pii-warning"><span class="pw-icon">🔒</span>掲示する場合は、個人情報の取り扱いに十分ご注意ください</div>
+<div class="page active" id="page1">
+
+<div class="panel">
+  <h2><span class="ic">💾</span>保存済みの配席データ</h2>
+  <div class="saved-data-section">
+    <div class="saved-data-grid" id="savedDataGrid"></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--surface2)">
+    <button class="btn btn-o btn-sm" onclick="backupData()">📦 バックアップ (.json)</button>
+    <label class="btn btn-o btn-sm" style="cursor:pointer;display:inline-flex;align-items:center">
+      📥 バックアップを復元<input type="file" accept=".json" style="display:none" onchange="importBackup(event)">
+    </label>
+  </div>
+</div>
+
+<div class="panel">
+  <h2><span class="ic">🏫</span>部屋を選んでください</h2>
+  <div class="fg" style="margin-bottom:12px">
+    <label>建屋</label>
+    <select class="full" id="buildingSel" onchange="onBuildingChange()"><option value="">— 建屋を選択 —</option></select>
+  </div>
+  <div class="fg" style="margin-bottom:12px;display:none" id="roomSelWrap">
+    <label>部屋</label>
+    <select class="full" id="roomSel" onchange="onRoomChange()"><option value="">— 部屋を選択 —</option></select>
+  </div>
+  <div style="display:none" id="catSelWrap">
+    <div class="fg" style="margin-bottom:12px">
+      <label>区分</label>
+      <select class="full" id="catSel" onchange="onCatChange()"><option value="class">授業</option><option value="exam">試験</option></select>
+    </div>
+    <div class="opt-fields" id="optFields">
+      <div class="fg"><label>科目名（任意）</label><input type="text" id="optSubject" placeholder="例: 数学I" style="width:100%"></div>
+      <div class="fg"><label>曜日（任意）</label>
+        <select id="optDay" class="full"><option value="">—</option><option>月</option><option>火</option><option>水</option><option>木</option><option>金</option><option>土</option></select>
+      </div>
+      <div class="fg"><label>時限（任意）</label>
+        <select id="optPeriod" class="full"><option value="">—</option><option value="1">1時限目～</option><option value="3">3時限目～</option><option value="5">5時限目～</option><option value="7">7時限目～</option><option value="9">9時限目～</option></select>
+      </div>
+    </div>
+    <div id="prevAssignBox"></div>
+  </div>
+  <div class="alert-wrap"><div id="roomAlert"></div></div>
+</div>
+
+<div class="panel">
+  <h2><span class="ic">1</span>名簿データの取込</h2>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('excel')">Excelアップロード</button>
+    <button class="tab-btn"        onclick="switchTab('tsv')">TSV / テキスト入力</button>
+  </div>
+  <div class="tab-pane active" id="tab-excel">
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()" ondragover="dragOver(event)" ondragleave="dragLeave()" ondrop="dropFile(event)">
+      <div class="di">📂</div>
+      <div>クリックまたはファイルをドロップ</div>
+      <div style="font-size:11px;margin-top:3px;color:#aaa">.xlsx / .xls / .csv</div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="loadFile(event)">
+    </div>
+    <div id="sheetSelect" style="display:none;margin-top:10px">
+      <div class="fg"><label>シートを選択</label><select id="sheetName" onchange="renderSheetPreview()"></select></div>
+    </div>
+    <div id="excelPreview" style="display:none;margin-top:10px">
+      <div style="font-size:11px;font-weight:600;color:var(--text-m);margin-bottom:5px">プレビュー（先頭5行）</div>
+      <div style="overflow-x:auto"><table id="previewTable" style="border-collapse:collapse;font-size:11px;font-family:Consolas,"Courier New",monospace"></table></div>
+      <div class="fr" style="margin-top:8px">
+        <div class="fg"><label>ヘッダー行</label>
+          <select id="hasHeader" onchange="renderSheetPreview()"><option value="1">あり（1行目はヘッダー）</option><option value="0">なし</option></select></div>
+      </div>
+      <div class="col-sel-row">
+        <div class="col-sel-item"><span class="col-sel-badge req">第1要素・必須</span><label style="font-size:10px;color:var(--text-m);text-transform:none;letter-spacing:0;font-weight:400">最初に表示される列</label><select id="excelCol1" style="max-width:180px"></select></div>
+        <div class="col-sel-item"><span class="col-sel-badge opt">第2要素・任意</span><label style="font-size:10px;color:var(--text-m);text-transform:none;letter-spacing:0;font-weight:400">2段目に表示</label><select id="excelCol2" style="max-width:180px"></select></div>
+        <div class="col-sel-item"><span class="col-sel-badge opt">第3要素・任意</span><label style="font-size:10px;color:var(--text-m);text-transform:none;letter-spacing:0;font-weight:400">3段目に表示</label><select id="excelCol3" style="max-width:180px"></select></div>
+      </div>
+    </div>
+  </div>
+  <div class="tab-pane" id="tab-tsv">
+    <div style="font-size:12px;color:var(--text-m);margin-bottom:6px">ExcelからコピーしたデータをTSV形式で貼り付けてください。</div>
+    <textarea id="tsvInput" oninput="renderTsvPreview()" autocomplete="off" placeholder="例：&#10;学籍番号&#9;氏名&#9;メモ&#10;S001&#9;山田 太郎&#9;&#10;S002&#9;佐藤 花子&#9;"></textarea>
+    <div id="tsvPreview" style="display:none;margin-top:10px">
+      <div style="font-size:11px;font-weight:600;color:var(--text-m);margin-bottom:5px">プレビュー（先頭5行）</div>
+      <div style="overflow-x:auto"><table id="tsvPreviewTable" style="border-collapse:collapse;font-size:11px;font-family:Consolas,&quot;Courier New&quot;,monospace"></table></div>
+      <div class="fr" style="margin-top:8px">
+        <div class="fg"><label>ヘッダー行</label><select id="tsvHeader" onchange="renderTsvPreview()"><option value="1">あり（1行目はヘッダー）</option><option value="0">なし</option></select></div>
+      </div>
+      <div class="col-sel-row">
+        <div class="col-sel-item"><span class="col-sel-badge req">第1要素・必須</span><label style="font-size:10px;color:var(--text-m);text-transform:none;letter-spacing:0;font-weight:400">最初に表示される列</label><select id="tsvCol1" style="max-width:180px"></select></div>
+        <div class="col-sel-item"><span class="col-sel-badge opt">第2要素・任意</span><label style="font-size:10px;color:var(--text-m);text-transform:none;letter-spacing:0;font-weight:400">2段目に表示</label><select id="tsvCol2" style="max-width:180px"></select></div>
+        <div class="col-sel-item"><span class="col-sel-badge opt">第3要素・任意</span><label style="font-size:10px;color:var(--text-m);text-transform:none;letter-spacing:0;font-weight:400">3段目に表示</label><select id="tsvCol3" style="max-width:180px"></select></div>
+      </div>
+    </div>
+  </div>
+  <div id="namePreviewArea" style="display:none;margin-top:12px">
+    <div style="font-size:12px;font-weight:700;margin-bottom:5px">取込結果 <span class="cb" id="nameCount">0</span> 名</div>
+    <div class="prev-box" id="namePreview"></div>
+  </div>
+  <div class="alert-wrap"><div id="dataAlert"></div></div>
+  <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn btn-p" onclick="importData()">✓ データを取込んで座席表へ</button>
+    <button class="btn btn-o" onclick="clearData()">クリア</button>
+  </div>
+</div>
+</div>
+
+<div class="page" id="page2">
+  <div class="save-warning"><span class="sw-icon">⚠️</span>配席内容は保存ボタンを押さないと消えます。残したい場合は必ず保存してください。</div>
+  <div class="info-bar" id="infoBar"></div>
+  <!-- 固定ツールバー -->
+  <div class="toolbar-fixed">
+    <button class="btn btn-o btn-sm" onclick="goTo(1)">← 部屋・名簿</button>
+    <div class="tdiv"></div>
+    <div class="primary-block">
+      <button class="btn btn-a btn-sm" onclick="columnAssign()" style="font-size:12px;white-space:nowrap">📍 スマート配席</button>
+      <select id="assignMode" onchange="onAssignModeChange()" style="font-size:12px;padding:4px 8px;border-radius:5px;border:2px solid #fff;background:#fff;color:#1a3a5c;cursor:pointer;max-width:80px;font-weight:700;outline:none">
+        <option value="balanced">縦順</option>
+        <option value="rowFirst">横順</option>
+      </select>
+      <select id="studentOrder" style="font-size:12px;padding:4px 8px;border-radius:5px;border:2px solid #fff;background:#fff;color:#1a3a5c;cursor:pointer;max-width:110px;font-weight:700;outline:none" title="受講生の配席順序">
+        <option value="roster">名簿順</option>
+        <option value="gakuseki">学籍番号順</option>
+      </select>
+      <span id="rowLimitWrap" style="display:none;align-items:center;gap:5px">
+        <label>前方</label>
+        <input type="number" id="colLimitNum" min="1" value="1" oninput="onColLimitChange()">
+        <label>行まで</label>
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+          <input type="checkbox" id="colLimitAuto" checked onchange="onColLimitAutoChange()">自動
+        </label>
+      </span>
+    </div>
+  </div>
+  <!-- その他ツールバー -->
+  <div class="toolbar">
+    <button id="undoBtn" class="btn btn-o btn-sm" onclick="undoSeats()" title="元に戻す（最大20件）" disabled>↩ 戻る</button>
+    <button id="redoBtn" class="btn btn-o btn-sm" onclick="redoSeats()" title="やり直す" disabled>↪ 進む</button>
+    <div class="tdiv"></div>
+    <button class="btn btn-o btn-sm" onclick="shuffleAssign()">🔀 シャッフル</button>
+    <button class="btn btn-o btn-sm" onclick="clearSeats()">✕ クリア</button>
+    <div class="tdiv"></div>
+    <button class="btn btn-o btn-sm" onclick="exportCSV()">📥 CSV出力</button>
+    <label class="btn btn-o btn-sm" style="cursor:pointer;display:inline-flex;align-items:center">
+      📤 CSV読込<input type="file" accept=".csv" style="display:none" onchange="importCSVFile(event)">
+    </label>
+    <div class="tdiv"></div>
+    <button class="btn btn-o btn-sm" id="disableModeBtn" onclick="toggleDisableMode()">🚫 使わない席を設定</button>
+    <button class="btn btn-o btn-sm" onclick="clearDisabled()">↩ リセット</button>
+    <div class="tdiv"></div>
+    <button class="btn btn-p btn-sm" onclick="saveAssignment()">💾 保存</button>
+    <button class="btn btn-o btn-sm" onclick="showSaveAsModal()">📝 別名で保存</button>
+    <div class="tdiv"></div>
+    <button class="btn btn-o btn-sm" onclick="studentPrint()">🖨 印刷（受講者用）</button>
+    <button class="btn btn-o btn-sm" onclick="teacherPrint()">🖨 先生用（上下反転）</button>
+  </div>
+  <div class="alert-wrap"><div id="chartAlert"></div></div>
+  <div class="cl-layout">
+    <div class="cl-main">
+      <div class="cl-wrap">
+        <div class="pt" id="printTitle">座席表</div>
+        <div class="classroom" id="classroom"></div>
+        <div class="print-caption" id="printCaption">
+          <div class="print-caption-inner" id="printCaptionText" contenteditable="true" data-placeholder="（印刷時に表示されるキャプションを入力）"></div>
+        </div>
+      </div>
+    </div>
+    <div class="cl-side">
+      <div class="sb-title">受講者一覧</div>
+      <div class="st-list" id="studentList"></div>
+    </div>
+  </div>
+  <!-- キャプション編集バー -->
+  <div class="print-caption-bar">
+    <span style="font-size:12px;font-weight:700;color:var(--text-m)">📄 印刷時キャプション</span>
+    <div style="flex:1;min-width:200px">
+      <div id="captionPreviewEdit" contenteditable="true" data-placeholder="（印刷用キャプションを入力、空欄で非表示）"
+        style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:inherit;min-height:28px;background:var(--surface);outline:none;color:var(--text);white-space:pre-wrap"
+        oninput="syncCaption(this)"></div>
+    </div>
+    <button class="btn btn-o btn-sm" onclick="autoCaption()">↩ 部屋情報から自動入力</button>
+    <button class="btn btn-o btn-sm" onclick="clearCaption()">✕ クリア</button>
+  </div>
+  <div class="unassigned-panel" id="dpPanel">
+    <div class="unassigned-panel-hdr" id="dpPanelHdr">
+      📋 受講者データ一覧&nbsp;<span class="up-count" id="upCount">0</span>名未配席
+      <span class="up-hint">配席済みをクリック→席を強調（再クリックで解除） ／ 未配席をドラッグ→席へ配置 ／ ヘッダーで並べ替え ／ 高さは右下で調整</span>
+      <button class="dp-float-btn" id="dpFloatBtn" onclick="toggleDpFloat()">🗗 浮動表示</button>
+    </div>
+    <div class="dp-wrap" id="dpWrap">
+      <table class="dp-table" id="dpTable"><thead id="dpHead"></thead><tbody id="dpBody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- 別名保存モーダル -->
+<div class="modal-overlay" id="saveAsModal">
+  <div class="modal-box">
+    <h3>📝 別名で保存</h3>
+    <div class="mfg"><label>科目名（任意）</label><input type="text" id="saSubject" placeholder="例: 数学I"></div>
+    <div class="mfg"><label>曜日（任意）</label>
+      <select id="saDay"><option value="">—</option><option>月</option><option>火</option><option>水</option><option>木</option><option>金</option><option>土</option></select></div>
+    <div class="mfg"><label>時限（任意）</label>
+      <select id="saPeriod"><option value="">—</option><option value="1">1時限目～</option><option value="3">3時限目～</option><option value="5">5時限目～</option><option value="7">7時限目～</option><option value="9">9時限目～</option></select></div>
+    <div style="font-size:11px;color:var(--text-m);margin-top:4px">※ 部屋・区分は現在の選択のまま、日付は今日の日付で保存されます。</div>
+    <div class="modal-actions">
+      <button class="btn btn-o btn-sm" onclick="closeSaveAsModal()">キャンセル</button>
+      <button class="btn btn-p btn-sm" onclick="execSaveAs()">💾 この名前で保存</button>
+    </div>
+  </div>
+</div>
+</main>
+
+<script>
+const ROOMS_DATA=[{"meta":{"building":"11号館","room":"1141","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":10,"emptySeats":["0,0","1,0","0,9","1,9"],"colAisles":[0,2,4,6,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2545","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":18,"gCols":7,"emptySeats":["9,5","9,6"],"colAisles":[1,4],"rowAisles":[8],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2221","category":"class","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":12,"emptySeats":["12,11"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"703C","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"704B","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"72号館","room":"7222","category":"class","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":15,"emptySeats":[],"colAisles":[2,5,8,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2742","category":"class","subject":"","day":"","period":""},"layout":{"gRows":11,"gCols":11,"emptySeats":[],"colAisles":[2,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2531","category":"class","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":8,"emptySeats":[],"colAisles":[5,1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"72号館","room":"7221","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":10,"emptySeats":[],"colAisles":[1,3,5,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"705B","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2521","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":6,"emptySeats":[],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"31号館","room":"3111","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":[],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"936","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":8,"emptySeats":["15,0","15,1","16,1","16,0"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"21号館","room":"2131","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["10,5","11,5"],"colAisles":[0,2,4],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2514（PCなし席含む）","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":9,"emptySeats":[],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2210","category":"class","subject":"","day":"","period":""},"layout":{"gRows":16,"gCols":15,"emptySeats":[],"colAisles":[2,5,8,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2531","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":4,"emptySeats":[],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"21号館","room":"2131","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":10,"emptySeats":["10,8","10,9","11,8","11,9"],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"103C","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"945","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105D","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2535","category":"class","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":11,"emptySeats":["4,3","4,4","4,5","4,6","4,7","4,8","4,9","4,10","5,10","5,9","5,8"],"colAisles":[2,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"952","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"935","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"933","category":"class","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":6,"emptySeats":["6,5"],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2542","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":4,"emptySeats":[],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"72号館","room":"7231","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":10,"emptySeats":[],"colAisles":[1,3,5,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105C","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106B","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":["1,1","2,1","1,2","2,2","4,1","4,2","3,2","5,1","5,2","6,2","1,3","1,4","2,4","2,3","3,3","3,4","4,4","4,3","5,3","5,4","6,4","6,3","3,1","6,1"],"colAisles":[0,2,4],"rowAisles":[1,3,5],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5524","category":"class","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":6,"emptySeats":["9,3","9,4","9,5"],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5521","category":"class","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":9,"emptySeats":["13,6","13,7","13,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"704A","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2533","category":"class","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":8,"emptySeats":[],"colAisles":[5,1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1023","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,2","11,3","11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"948","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":8,"emptySeats":["12,6","12,7","13,7","13,6"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"71号館","room":"7132","category":"class","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":9,"emptySeats":[],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2220","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":8,"emptySeats":["12,7"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106C","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":["1,1","2,1","1,2","2,2","4,1","4,2","3,2","5,1","5,2","6,2","1,3","1,4","2,4","2,3","3,3","3,4","4,4","4,3","5,3","5,4","6,4","6,3","3,1","6,1"],"colAisles":[0,2,4],"rowAisles":[1,3,5],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105B","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106H","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"28号館","room":"2821","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":18,"gCols":8,"emptySeats":[],"colAisles":[1,3,5],"rowAisles":[4],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5522","category":"class","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":9,"emptySeats":["13,6","13,7","13,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1034","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,2","11,3","11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"703B","category":"class","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":6,"emptySeats":["5,2","5,3","5,4","5,5"],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105E","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"931","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"939","category":"class","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":11,"emptySeats":["16,4","16,5","16,6"],"colAisles":[3,6],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105B","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2221","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":8,"emptySeats":["12,7"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"02号館","room":"223","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":21,"gCols":7,"emptySeats":[],"colAisles":[1,4],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2511","category":"class","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":8,"emptySeats":[],"colAisles":[5,1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"949","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":8,"emptySeats":["12,6","12,7","11,6","11,7"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"21号館","room":"2121","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":8,"emptySeats":["11,6","11,7"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1023","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,3","11,4","11,5","11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706F","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"703C","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"704A","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"924","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"951","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"922","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2512","category":"class","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":8,"emptySeats":[],"colAisles":[5,1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2541","category":"class","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":8,"emptySeats":[],"colAisles":[5,1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2543","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":4,"emptySeats":[],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106C","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":["1,1","2,1","1,2","2,2","4,1","4,2","3,2","5,1","5,2","6,2","1,3","1,4","2,4","2,3","3,3","3,4","4,4","4,3","5,3","5,4","6,4","6,3","3,1","6,1"],"colAisles":[0,2,4],"rowAisles":[1,3,5],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1022","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,3","11,4","11,5","11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"947","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":8,"emptySeats":["15,0","15,1","16,1","16,0"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"952","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"936","category":"class","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":12,"emptySeats":["15,0","16,0","16,1","15,1","15,2","16,2"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105A","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1032","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,3","11,4","11,5","11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"932","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"50号館","room":"5011","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":21,"gCols":8,"emptySeats":["20,0","20,1","20,2","20,3"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5521","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":6,"emptySeats":["13,4","13,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106F","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":["1,1","2,1","1,2","2,2","4,1","4,2","3,2","5,1","5,2","6,2","1,3","1,4","2,4","2,3","3,3","3,4","4,4","4,3","5,3","5,4","6,4","6,3","3,1","6,1"],"colAisles":[0,2,4],"rowAisles":[1,3,5],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5523","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":4,"emptySeats":["9,2","9,3"],"colAisles":[1],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2210","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":16,"gCols":10,"emptySeats":[],"colAisles":[1,3,5,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"31号館","room":"3111","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":10,"emptySeats":["8,7","8,8","8,9"],"colAisles":[2,6],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"923","category":"class","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":6,"emptySeats":["6,5"],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"colMapping":{"excel":{"col1":"","col2":"","col3":""},"tsv":{"col1":"1","col2":"0","col3":"0"}},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5523","category":"class","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":6,"emptySeats":["9,3","9,4","9,5"],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"102B","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"941","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"30号館","room":"3011","category":"class","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":16,"emptySeats":["0,1","0,0","13,0","13,1","13,2","13,3","13,15","13,14","13,13","13,12"],"colAisles":[3,7,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706F","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5134","category":"class","subject":"","day":"","period":""},"layout":{"gRows":11,"gCols":12,"emptySeats":[],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"705A","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104G","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"942","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5132","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":[],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2213","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":12,"emptySeats":["8,6","8,7","8,8","8,9","8,10","8,11"],"colAisles":[5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"06号館","room":"611","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":18,"gCols":9,"emptySeats":[],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"955","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"05号館","room":"521","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":16,"gCols":10,"emptySeats":["15,0","15,1"],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"944","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"937","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":8,"emptySeats":["12,6","12,7","13,7","13,6"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106E","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":["1,1","2,1","1,2","2,2","4,1","4,2","3,2","5,1","5,2","6,2","1,3","1,4","2,4","2,3","3,3","3,4","4,4","4,3","5,3","5,4","6,4","6,3","3,1","6,1"],"colAisles":[0,2,4],"rowAisles":[1,3,5],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"957","category":"class","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":12,"emptySeats":["15,0","15,1","15,2","16,2","16,1","16,0"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"102A","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5131","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":10,"emptySeats":[],"colAisles":[1,3,5,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"05号館","room":"531","category":"class","subject":"","day":"","period":""},"layout":{"gRows":16,"gCols":16,"emptySeats":["15,0","15,1","15,2"],"colAisles":[2,7,12],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106G","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2513","category":"class","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":9,"emptySeats":[],"colAisles":[5,2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1011","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,2","11,3","11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106B","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":["1,1","2,1","1,2","2,2","4,1","4,2","3,2","5,1","5,2","6,2","1,3","1,4","2,4","2,3","3,3","3,4","4,4","4,3","5,3","5,4","6,4","6,3","3,1","6,1"],"colAisles":[0,2,4],"rowAisles":[1,3,5],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106E","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":["1,1","2,1","1,2","2,2","4,1","4,2","3,2","5,1","5,2","6,2","1,3","1,4","2,4","2,3","3,3","3,4","4,4","4,3","5,3","5,4","6,4","6,3","3,1","6,1"],"colAisles":[0,2,4],"rowAisles":[1,3,5],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"923","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":6,"emptySeats":["6,5"],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2543","category":"class","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":8,"emptySeats":[],"colAisles":[5,1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5131","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":15,"emptySeats":[],"colAisles":[2,5,8,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"938","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":8,"emptySeats":["12,6","12,7","11,6","11,7"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1032","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,2","11,3","11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"72号館","room":"7231","category":"class","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":15,"emptySeats":[],"colAisles":[2,5,8,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"946","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":20,"gCols":8,"emptySeats":[],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"71号館","room":"7131","category":"class","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":9,"emptySeats":[],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"colMapping":{"excel":{"col1":"0","col2":"4","col3":"6"},"tsv":{"col1":"1","col2":"0","col3":"0"}},"disabledSeats":[]},{"meta":{"building":"70号館","room":"703B","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":5,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1021","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,3","11,4","11,5","11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706C","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"934","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"102C","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104E","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"703A","category":"class","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2544","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":10,"emptySeats":["11,0","11,1","11,2","11,7","11,8","11,9"],"colAisles":[2,6],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2514（PCあり）","category":"class","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":9,"emptySeats":[],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"705B","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2212","category":"class","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":11,"emptySeats":["16,10"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104E","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2721","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["10,6","10,7","10,8","11,8","11,7","11,6"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2512","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":4,"emptySeats":[],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"102C","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"925","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":18,"gCols":8,"emptySeats":["2,7","3,7","7,7","8,7","9,7","13,7","14,7","15,7","16,7","17,7","17,6"],"colAisles":[1,3,5],"rowAisles":[9],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104B","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1022","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,2","11,3","11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"103B","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2732","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":11,"gCols":7,"emptySeats":[],"colAisles":[1,4],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5511","category":"class","subject":"","day":"","period":""},"layout":{"gRows":16,"gCols":15,"emptySeats":[],"colAisles":[2,5,8,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106G","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5511","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":16,"gCols":10,"emptySeats":[],"colAisles":[1,3,5,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"11号館","room":"1141","category":"class","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":14,"emptySeats":["0,0","1,0","0,13","1,13"],"colAisles":[12,0,3,6,9],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2541","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":4,"emptySeats":[],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"703D","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"942","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2215","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":31,"emptySeats":["7,0","7,1","7,2","6,2","6,1","6,0","5,0","5,1","5,2","4,2","4,1","4,0","3,0","3,1","3,2","2,2","2,1","2,0","1,0","1,1","1,2","0,2","0,1","0,0","8,1","8,2","9,2","0,3","1,3","2,3","3,3","4,3","3,4","2,4","1,4","0,4","2,5","1,5","0,5","0,6","1,6","1,7","0,7","0,8","0,23","1,23","1,24","0,24","0,25","1,25","1,26","0,26","0,27","1,27","2,25","2,26","2,27","3,27","3,26","4,27","9,28","8,29","7,30","8,28","7,28","7,29","6,29","6,28","5,28","4,28","3,28","6,30","5,30","5,29","4,29","4,30","3,30","3,29","2,29","2,28","1,28","1,29","0,29","0,28","0,30","1,30","2,30"],"colAisles":[2,7,12,17,22,27],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1021","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,2","11,3","11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5121","category":"class","subject":"","day":"","period":""},"layout":{"gRows":15,"gCols":15,"emptySeats":[],"colAisles":[2,5,8,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"704B","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"945","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"102B","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"956","category":"class","subject":"","day":"","period":""},"layout":{"gRows":20,"gCols":12,"emptySeats":[],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"71号館","room":"7131","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":6,"emptySeats":[],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"951","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"959","category":"class","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":12,"emptySeats":["12,9","12,10","12,11","11,9","11,10","11,11"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2215","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":19,"emptySeats":["0,17","1,17","2,17","3,17","4,17","5,17","6,17","7,17","8,17","9,17","8,18","7,18","6,18","5,18","4,18","3,18","2,18","1,18","0,18","0,14","1,14","0,15","1,15","2,15","0,16","1,16","2,16","3,16","4,16","0,0","1,0","2,0","3,0","4,0","5,0","6,0","7,0","9,1","8,1","7,1","6,1","5,1","4,1","3,1","2,1","1,1","0,1","0,2","0,3","1,2","2,2","3,2","4,2","1,3","0,4","1,4","2,3","0,5"],"colAisles":[1,4,7,10,13,16],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2722","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":11,"gCols":7,"emptySeats":[],"colAisles":[1,4],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1024","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,2","11,3","11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"72号館","room":"7222","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":10,"emptySeats":[],"colAisles":[1,3,5,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"21号館","room":"2111","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":22,"gCols":9,"emptySeats":[],"colAisles":[1,4,6],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2742","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":11,"gCols":7,"emptySeats":[],"colAisles":[1,4],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2545","category":"class","subject":"","day":"","period":""},"layout":{"gRows":18,"gCols":11,"emptySeats":["9,8","9,9","9,10"],"colAisles":[2,7],"rowAisles":[8],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2220","category":"class","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":12,"emptySeats":["12,11"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706D","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5522","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":6,"emptySeats":["13,4","13,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"957","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":8,"emptySeats":["15,0","15,1","16,1","16,0"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"72号館","room":"7232","category":"class","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":15,"emptySeats":[],"colAisles":[2,5,8,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"939","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":6,"emptySeats":["16,2","16,3"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"955","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2223","category":"class","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":12,"emptySeats":["12,11","12,6","12,7","12,8","12,9","12,10"],"colAisles":[5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5132","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1011","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,3","11,4","11,5","11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706B","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"103A","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"72号館","room":"7241","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":10,"emptySeats":[],"colAisles":[1,3,5,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5133","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":[],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2722","category":"class","subject":"","day":"","period":""},"layout":{"gRows":11,"gCols":11,"emptySeats":[],"colAisles":[2,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"956","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":20,"gCols":8,"emptySeats":[],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"958","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":8,"emptySeats":["12,6","12,7","13,7","13,6"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"103A","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"703D","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"946","category":"class","subject":"","day":"","period":""},"layout":{"gRows":20,"gCols":12,"emptySeats":[],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"921","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2522","category":"class","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":9,"emptySeats":[],"colAisles":[5,2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"932","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2721","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["10,4","10,5","11,5","11,4"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2741","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["10,4","10,5","11,5","11,4"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2532","category":"class","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":8,"emptySeats":[],"colAisles":[5,1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"705A","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5121","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":15,"gCols":10,"emptySeats":[],"colAisles":[1,3,5,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"937","category":"class","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":12,"emptySeats":["12,9","13,9","13,10","12,10","12,11","13,11"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106D","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":["1,1","2,1","1,2","2,2","4,1","4,2","3,2","5,1","5,2","6,2","1,3","1,4","2,4","2,3","3,3","3,4","4,4","4,3","5,3","5,4","6,4","6,3","3,1","6,1"],"colAisles":[0,2,4],"rowAisles":[1,3,5],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"21号館","room":"2122","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":8,"emptySeats":["11,6","11,7"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"958","category":"class","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":12,"emptySeats":["12,9","12,10","12,11","13,11","13,10","13,9"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2223","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":7,"emptySeats":["12,6"],"colAisles":[1,4],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"21号館","room":"2121","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":12,"emptySeats":["11,9","11,10","11,11"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105D","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2513","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":6,"emptySeats":[],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706C","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"72号館","room":"7221","category":"class","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":15,"emptySeats":[],"colAisles":[2,5,8,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"71号館","room":"7132","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":6,"emptySeats":[],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"953","category":"class","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":6,"emptySeats":["6,5"],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1031","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,3","11,4","11,5","11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"943","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":6,"emptySeats":["6,5"],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"02号館","room":"223","category":"class","subject":"","day":"","period":""},"layout":{"gRows":21,"gCols":11,"emptySeats":[],"colAisles":[2,7],"rowAisles":[],"colDir":"ltr"},"colMapping":{"excel":{"col1":"","col2":"","col3":""},"tsv":{"col1":"1","col2":"0","col3":"0"}},"disabledSeats":[]},{"meta":{"building":"09号館","room":"938","category":"class","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":12,"emptySeats":["12,9","12,10","12,11","11,9","11,10","11,11"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5123","category":"class","subject":"","day":"","period":""},"layout":{"gRows":11,"gCols":12,"emptySeats":[],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104D","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"947","category":"class","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":12,"emptySeats":["15,0","15,1","15,2","16,2","16,1","16,0"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"944","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104B","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2741","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["10,6","10,7","10,8","11,8","11,7","11,6"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5122","category":"class","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":9,"emptySeats":["13,6","13,7","13,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"colMapping":{"excel":{"col1":"0","col2":"4","col3":"6"},"tsv":{"col1":"1","col2":"0","col3":"0"}},"disabledSeats":[]},{"meta":{"building":"10号館","room":"103C","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2212","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":7,"emptySeats":[],"colAisles":[1,4],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"21号館","room":"2111","category":"class","subject":"","day":"","period":""},"layout":{"gRows":22,"gCols":16,"emptySeats":[],"colAisles":[3,8,12],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706A","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5524","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":4,"emptySeats":["9,2","9,3"],"colAisles":[1],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2211","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":8,"emptySeats":["8,7"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2533","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":4,"emptySeats":[],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"941","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2542","category":"class","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":8,"emptySeats":[],"colAisles":[5,1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"05号館","room":"521","category":"class","subject":"","day":"","period":""},"layout":{"gRows":16,"gCols":16,"emptySeats":["15,0","15,1","15,2"],"colAisles":[2,7,12],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"72号館","room":"7232","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":10,"emptySeats":[],"colAisles":[1,3,5,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5123","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":8,"emptySeats":[],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105F","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105G","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105F","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105E","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706E","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2511","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":4,"emptySeats":[],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"954","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"933","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":6,"emptySeats":["6,5"],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105A","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2534","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,0","11,1","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"21号館","room":"2132","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":10,"emptySeats":["10,8","10,9","11,8","11,9","11,2","11,3","11,4","11,5","11,6","11,7"],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"921","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"colMapping":{"excel":{"col1":"","col2":"","col3":""},"tsv":{"col1":"1","col2":"0","col3":"0"}},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104A","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"colMapping":{"excel":{"col1":"0","col2":"4","col3":"6"},"tsv":{"col1":"1","col2":"0","col3":"0"}},"disabledSeats":[]},{"meta":{"building":"10号館","room":"102A","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"953","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":6,"emptySeats":["6,5"],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105G","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"959","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":8,"emptySeats":["12,6","12,7","11,6","11,7"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"50号館","room":"5011","category":"class","subject":"","day":"","period":""},"layout":{"gRows":21,"gCols":12,"emptySeats":["20,0","20,1","20,2","20,3","20,4","20,5"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"colMapping":{"excel":{"col1":"","col2":"","col3":""},"tsv":{"col1":"1","col2":"0","col3":"0"}},"disabledSeats":[]},{"meta":{"building":"05号館","room":"531","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":16,"gCols":10,"emptySeats":["15,0","15,1"],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106H","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"103B","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":4,"emptySeats":["1,1","2,1","1,2","2,2","3,1","4,1","4,2","3,2","5,1","5,2","6,2","6,1"],"colAisles":[1],"rowAisles":[0,2,4,6],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5512","category":"class","subject":"","day":"","period":""},"layout":{"gRows":16,"gCols":15,"emptySeats":[],"colAisles":[2,5,8,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"943","category":"class","subject":"","day":"","period":""},"layout":{"gRows":7,"gCols":6,"emptySeats":["6,5"],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706E","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2732","category":"class","subject":"","day":"","period":""},"layout":{"gRows":11,"gCols":11,"emptySeats":[],"colAisles":[2,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"922","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"21号館","room":"2122","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":12,"emptySeats":["11,9","11,10","11,11"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"924","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104A","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2521","category":"class","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":9,"emptySeats":[],"colAisles":[5,2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104C","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2211","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":12,"emptySeats":["8,11"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"55号館","room":"5512","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":16,"gCols":10,"emptySeats":[],"colAisles":[1,3,5,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5133","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106F","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":["1,1","2,1","1,2","2,2","4,1","4,2","3,2","5,1","5,2","6,2","1,3","1,4","2,4","2,3","3,3","3,4","4,4","4,3","5,3","5,4","6,4","6,3","3,1","6,1"],"colAisles":[0,2,4],"rowAisles":[1,3,5],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706D","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"948","category":"class","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":12,"emptySeats":["12,9","12,10","12,11","13,11","13,10","13,9"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2544","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,0","11,1","11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2532","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":4,"emptySeats":[],"colAisles":[],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706B","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"931","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2535","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":7,"emptySeats":["4,2","4,3","4,4","4,5","4,6","5,6","5,5"],"colAisles":[1,4],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104F","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1031","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,2","11,3","11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"28号館","room":"2821","category":"class","subject":"","day":"","period":""},"layout":{"gRows":18,"gCols":12,"emptySeats":[],"colAisles":[2,5,8],"rowAisles":[4],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"925","category":"class","subject":"","day":"","period":""},"layout":{"gRows":18,"gCols":12,"emptySeats":["2,11","3,11","13,11","14,11","15,11","16,11","17,11","17,10","17,9","7,11","8,11","9,11"],"colAisles":[2,5,8],"rowAisles":[9],"colDir":"ltr"},"colMapping":{"excel":{"col1":"","col2":"","col3":""},"tsv":{"col1":"1","col2":"0","col3":"0"}},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104G","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2522","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":10,"gCols":6,"emptySeats":[],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"105C","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1033","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,2","11,3","11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5122","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":6,"emptySeats":["13,4","13,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"935","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1033","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,3","11,4","11,5","11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2731","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["10,6","10,7","10,8","11,8","11,7","11,6"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"706A","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"934","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106J","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"949","category":"class","subject":"","day":"","period":""},"layout":{"gRows":13,"gCols":12,"emptySeats":["12,9","12,10","12,11","11,9","11,10","11,11"],"colAisles":[2,5,8],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104D","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106J","category":"class","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"27号館","room":"2731","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["10,4","10,5","11,5","11,4"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"21号館","room":"2132","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["10,5","11,5","11,1","11,2","11,3","11,4"],"colAisles":[0,2,4],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"70号館","room":"703A","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":6,"gCols":6,"emptySeats":[],"colAisles":[2],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104C","category":"class","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":6,"emptySeats":["8,4","8,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"51号館","room":"5134","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":11,"gCols":8,"emptySeats":[],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1024","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,3","11,4","11,5","11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"1034","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":9,"emptySeats":["11,3","11,4","11,5","11,6","11,7","11,8"],"colAisles":[2,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"30号館","room":"3011","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":14,"gCols":8,"emptySeats":["0,0","13,0","13,1","13,6","13,7"],"colAisles":[1,3,5],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"22号館","room":"2213","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":9,"gCols":7,"emptySeats":["8,6"],"colAisles":[1,4],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"72号館","room":"7241","category":"class","subject":"","day":"","period":""},"layout":{"gRows":17,"gCols":15,"emptySeats":["0,0","0,1","0,2"],"colAisles":[2,5,8,11],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"104F","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":4,"gCols":10,"emptySeats":[],"colAisles":[1,4,7],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"10号館","room":"106D","category":"class","subject":"","day":"","period":""},"layout":{"gRows":8,"gCols":6,"emptySeats":["1,1","2,1","1,2","2,2","4,1","4,2","3,2","5,1","5,2","6,2","1,3","1,4","2,4","2,3","3,3","3,4","4,4","4,3","5,3","5,4","6,4","6,3","3,1","6,1"],"colAisles":[0,2,4],"rowAisles":[1,3,5],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"09号館","room":"954","category":"exam","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":6,"emptySeats":["11,4","11,5"],"colAisles":[1,3],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"25号館","room":"2534","category":"class","subject":"","day":"","period":""},"layout":{"gRows":12,"gCols":10,"emptySeats":["11,0","11,1","11,2","11,9"],"colAisles":[2,6],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]},{"meta":{"building":"06号館","room":"611","category":"class","subject":"","day":"","period":""},"layout":{"gRows":18,"gCols":16,"emptySeats":[],"colAisles":[4,10],"rowAisles":[],"colDir":"ltr"},"disabledSeats":[]}];
+const HEADER_KEYWORD="学籍番号";
+let names=[],studentData={},fieldCount=1,seats=[],gRows=5,gCols=6;
+let colAisles=new Set(),rowAisles=new Set(),emptySeats=new Set();
+let disabledSeats=new Set(),disableMode=false,workbook=null,curTab='excel',dragSrc=null;
+let currentRoom=null;
+let allRawRows=[],allHeaders=[],dpSortCol=-1,dpSortDir=1,dpColWidths=[];
+let _xlsHeaderOffset=0,_tsvHeaderOffset=0;
+let _seatHistory=[],_seatHistoryIdx=-1;
+const MAX_HISTORY=20;
+
+function goTo(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page'+n).classList.add('active');
+  document.querySelectorAll('.st').forEach((s,i)=>{s.classList.toggle('active',i+1===n);s.classList.toggle('done',i+1<n);});
+}
+
+// ── SAVED DATA LIST ──
+function renderSavedDataList(){
+  const grid=document.getElementById('savedDataGrid');
+  const keys=[];
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('child_assign__'))keys.push(k);}
+  if(!keys.length){
+    grid.innerHTML='<div class="saved-data-empty">保存済みのデータはありません。</div>';return;
+  }
+  keys.sort().reverse();
+  grid.innerHTML='';
+  keys.forEach(k=>{
+    let label=k.replace('child_assign__','').replace(/__/g,' / ');
+    let d=null;try{d=JSON.parse(localStorage.getItem(k));}catch(e){}
+    const total=d?d.totalStudents:'?';
+    const row=document.createElement('div');row.className='saved-data-row';
+    row.innerHTML=`
+      <div class="saved-data-info">
+        <div class="sdi-main">${label}</div>
+        <div class="sdi-sub">受講者数: ${total}名　保存日時: ${d?.timestamp?new Date(d.timestamp).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'不明'}</div>
+      </div>
+      <button class="btn btn-o btn-sm" onclick="copySavedData('${k.replace(/'/g,'\\\'')}')">📋 コピー</button>
+      <button class="btn btn-p btn-sm" onclick="restoreSavedData('${k.replace(/'/g,'\\\'')}')">↩ 復元</button>
+      <button class="btn btn-o btn-sm" onclick="deleteSavedData('${k.replace(/'/g,'\\\'')}')">🗑</button>
+    `;
+    grid.appendChild(row);
+  });
+}
+function deleteSavedData(k){
+  if(!confirm('このデータを削除しますか？'))return;
+  localStorage.removeItem(k);renderSavedDataList();
+}
+function copySavedData(srcKey){
+  let d=null;try{d=JSON.parse(localStorage.getItem(srcKey));}catch(e){}
+  if(!d){showAlert('roomAlert','データの読み込みに失敗しました。','e');return;}
+  const today=new Date().toISOString().slice(0,10);
+  const parts=srcKey.replace('child_assign__','').split('__');
+  let newKey=`child_assign__${parts.slice(0,3).join('__')}__${today}`;
+  if(parts[4])newKey+=`__${parts[4]}`;if(parts[5])newKey+=`__${parts[5]}`;if(parts[6])newKey+=`__${parts[6]}`;
+  // キーが既存と同じなら連番サフィックスを付与
+  if(localStorage.getItem(newKey)!==null)newKey+=`__copy${Date.now()}`;
+  d.timestamp=new Date().toISOString();
+  try{localStorage.setItem(newKey,JSON.stringify(d));}catch(e){showAlert('roomAlert','保存に失敗しました。','e');return;}
+  renderSavedDataList();showAlert('roomAlert','コピーを作成しました。','s');
+}
+function restoreSavedData(k){
+  let d=null;try{d=JSON.parse(localStorage.getItem(k));}catch(e){}
+  if(!d){alert('データの読み込みに失敗しました。');return;}
+  // キーから部屋情報を解析: child_assign__建屋__部屋__区分__日付[__科目][__曜日][__時限]
+  const parts=k.replace('child_assign__','').split('__');
+  if(parts.length>=3){
+    const bSel=document.getElementById('buildingSel');
+    const rSel=document.getElementById('roomSel');
+    bSel.value=parts[0];onBuildingChange();
+    if(rSel)rSel.value=parts[1];onRoomChange();
+    const cSel=document.getElementById('catSel');if(cSel)cSel.value=parts[2];onCatChange();
+  }
+  // 科目・曜日・時限を復元（parts[4]=日付 の後ろに続く）
+  // buildSaveKeyの順: 日付[__科目][__曜日][__時限]
+  // 曜日は月火水木金土、時限は数字、科目はそれ以外という識別をする
+  const days=['月','火','水','木','金','土'];
+  const periods=['1','3','5','7','9'];
+  let subject='',day='',period='';
+  parts.slice(5).forEach(p=>{
+    if(days.includes(p))day=p;
+    else if(periods.includes(p))period=p;
+    else subject=p;
+  });
+  document.getElementById('optSubject').value=subject;
+  const daySel=document.getElementById('optDay');if(daySel)daySel.value=day;
+  const periodSel=document.getElementById('optPeriod');if(periodSel)periodSel.value=period;
+  // 列マッピングと復元キーを保持（次のファイル読込・import時に適用）
+  window._pendingRestoreKey=k;
+  if(d.colMapping)window._savedColMapping=d.colMapping;
+  showAlert('roomAlert',`「${parts.slice(0,3).join(' / ')}」を選択しました。名簿を読み込んで「座席表へ」を押すと配席・使わない席・列設定が復元されます。`,'i');
+}
+
+// ── ROOM SELECTION ──
+function _calcSeats(d){
+  const l=d.layout||{};
+  return (l.gRows||0)*(l.gCols||0)-(l.emptySeats||[]).length;
+}
+function initRoomUI(){
+  const buildings=[...new Set(ROOMS_DATA.map(r=>r.meta.building))].sort((a,b)=>a.localeCompare(b,'ja'));
+  const sel=document.getElementById('buildingSel');
+  buildings.forEach(b=>sel.innerHTML+=`<option>${b}</option>`);
+}
+function onBuildingChange(){
+  const b=document.getElementById('buildingSel').value;
+  const rsel=document.getElementById('roomSel');
+  rsel.innerHTML='<option value="">— 部屋を選択 —</option>';
+  document.getElementById('roomSelWrap').style.display=b?'flex':'none';
+  document.getElementById('catSelWrap').style.display='none';
+  if(!b)return;
+  const rooms=[...new Set(ROOMS_DATA.filter(r=>r.meta.building===b).map(r=>r.meta.room))].sort((a,z)=>a.localeCompare(z,'ja'));
+  rooms.forEach(r=>rsel.innerHTML+=`<option>${r}</option>`);
+}
+function onRoomChange(){
+  const b=document.getElementById('buildingSel').value;
+  const r=document.getElementById('roomSel').value;
+  document.getElementById('catSelWrap').style.display=r?'block':'none';
+  if(!r)return;
+  const matched=ROOMS_DATA.filter(d=>d.meta.building===b&&d.meta.room===r)
+    .sort((a,z)=>(a.meta.category==='exam'?1:0)-(z.meta.category==='exam'?1:0));
+  const csel=document.getElementById('catSel');
+  csel.innerHTML='';
+  matched.forEach(d=>{
+    const c=d.meta.category;const seats=_calcSeats(d);
+    csel.innerHTML+=`<option value="${c}">${c==='class'?'授業':'試験'}【${seats}席】</option>`;
+  });
+  onCatChange();
+}
+function onCatChange(){
+  const b=document.getElementById('buildingSel').value;
+  const r=document.getElementById('roomSel').value;
+  const cat=document.getElementById('catSel').value;
+  currentRoom=ROOMS_DATA.find(d=>d.meta.building===b&&d.meta.room===r&&d.meta.category===cat)||null;
+  if(currentRoom){
+    const l=currentRoom.layout;
+    gRows=l.gRows;gCols=l.gCols;
+    emptySeats=new Set(l.emptySeats||[]);colAisles=new Set(l.colAisles||[]);rowAisles=new Set(l.rowAisles||[]);
+    if(l.colDir)document.getElementById('colDir')||null;
+  }
+  // 部屋が変わったら「使わない席」と列マッピングをリセット
+  disabledSeats.clear();disableMode=false;document.body.classList.remove('disable-mode');
+  window._savedColMapping=null;window._pendingRestoreKey=null;
+  checkPreviousAssignment();
+}
+function checkPreviousAssignment(){
+  if(!currentRoom){return;}
+  const today=new Date().toISOString().slice(0,10);
+  const key=buildSaveKey(today);
+  const prev=localStorage.getItem(key);
+  const box=document.getElementById('prevAssignBox');
+  if(prev){
+    const d=JSON.parse(prev);
+    box.innerHTML=`<div class="prev-assign">💾 本日（${today}）の配席データが保存されています（${d.totalStudents}名）。名簿を読み込んで「座席表へ」を押すと復元できます。</div>`;
+  }else{box.innerHTML='';}
+}
+function buildSaveKey(date){
+  if(!currentRoom)return'';
+  const m=currentRoom.meta;
+  const sub=document.getElementById('optSubject').value.trim();
+  const day=document.getElementById('optDay').value;
+  const period=document.getElementById('optPeriod').value;
+  let k=`child_assign__${m.building}__${m.room}__${m.category}__${date}`;
+  if(sub)k+=`__${sub}`;if(day)k+=`__${day}`;if(period)k+=`__${period}`;
+  return k;
+}
+
+// ── TABS ──
+// ═══════════ TSV PREVIEW ═══════════
+function renderTsvPreview(){
+  var rawText=document.getElementById('tsvInput').value;
+  var tsvPreview=document.getElementById('tsvPreview');
+  var allLines=rawText.split('\n').map(function(l){return l.trim();}).filter(function(l){return l;});
+  if(!allLines.length){if(tsvPreview)tsvPreview.style.display='none';return;}
+  var kw=HEADER_KEYWORD||'';
+  var detected=-1;
+  if(kw){for(var i=0;i<allLines.length;i++){if(allLines[i].split(/	| {2,}/).some(function(c){return c.trim()===kw;})){detected=i;break;}}}
+  _tsvHeaderOffset=detected>=0?detected:0;
+  var lines=allLines.slice(_tsvHeaderOffset);
+  if(!lines.length){if(tsvPreview)tsvPreview.style.display='none';return;}
+  if(detected>=0)document.getElementById('tsvHeader').value='1';
+  var hasH=document.getElementById('tsvHeader').value==='1';
+  var firstRow=lines[0].split(/	| {2,}/).map(function(c){return c.trim();});
+  var nCols=Math.max(firstRow.length,1);
+  document.getElementById('tsvPreviewTable').innerHTML=lines.slice(0,6).map(function(line,ri){
+    var cells=line.split(/	| {2,}/);
+    var tag=(ri===0&&hasH)?'th':'td';
+    var bg=(ri===0&&hasH)?'background:var(--navy);color:#fff;':'';
+    return '<tr>'+cells.map(function(c){return '<'+tag+' style="'+bg+'padding:3px 9px;border:1px solid var(--border)">'+c+'</'+tag+'>';}).join('')+'</tr>';
+  }).join('');
+  var old=document.getElementById('tsvHeaderAutoHint');if(old)old.remove();
+  if(detected>=0&&kw){
+    var msg=document.createElement('div');
+    msg.id='tsvHeaderAutoHint';
+    msg.style.cssText='font-size:11px;color:var(--green);margin-top:5px;display:flex;align-items:center;gap:4px';
+    msg.innerHTML='<span>✅</span><span>「'+kw+'」を含む行を'+(detected+1)+'行目に自動検出し、ヘッダーとして設定しました。</span>';
+    document.getElementById('tsvHeader').closest('.fr').after(msg);
+  }
+  tsvPreview.style.display='block';
+  var makeOpts=function(includeNone){
+    var none=includeNone?'<option value="-1">（なし）</option>':'';
+    return none+Array.from({length:nCols},function(_,i){
+      var lbl=(hasH&&firstRow[i])?(i+1)+': '+firstRow[i]:'列 '+(i+1);
+      return '<option value="'+i+'">'+lbl+'</option>';
+    }).join('');
+  };
+  var s1=document.getElementById('tsvCol1'),s2=document.getElementById('tsvCol2'),s3=document.getElementById('tsvCol3');
+  var pv1=s1.value,pv2=s2.value,pv3=s3.value;
+  s1.innerHTML=makeOpts(false);s2.innerHTML=makeOpts(true);s3.innerHTML=makeOpts(true);
+  var trySet=function(sel,val){if(Array.from(sel.options).some(function(o){return o.value===String(val);}))sel.value=String(val);};
+  trySet(s1,pv1||'0');trySet(s2,pv2||'-1');trySet(s3,pv3||'-1');
+}
+
+function switchTab(t){
+  if(t==='excel'&&curTab==='excel'){document.getElementById('fileInput').click();return;}
+  curTab=t;
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='excel')||(i===1&&t==='tsv')));
+  document.querySelectorAll('.tab-pane').forEach((p,i)=>p.classList.toggle('active',(i===0&&t==='excel')||(i===1&&t==='tsv')));
+}
+
+// ── FILE ──
+function dragOver(e){e.preventDefault();document.getElementById('dropZone').classList.add('drag-over')}
+function dragLeave(){document.getElementById('dropZone').classList.remove('drag-over')}
+function dropFile(e){e.preventDefault();dragLeave();if(e.dataTransfer.files[0])processFile(e.dataTransfer.files[0]);}
+function loadFile(e){if(e.target.files[0])processFile(e.target.files[0]);}
+function processFile(f){
+  const rd=new FileReader();
+  rd.onload=e=>{
+    workbook=XLSX.read(e.target.result,{type:'binary'});
+    const sel=document.getElementById('sheetName');
+    sel.innerHTML=workbook.SheetNames.map(n=>`<option>${n}</option>`).join('');
+    document.getElementById('sheetSelect').style.display='block';renderSheetPreview();
+  };
+  rd.readAsBinaryString(f);
+}
+function renderSheetPreview(){
+  if(!workbook)return;
+  const ws=workbook.Sheets[document.getElementById('sheetName').value];
+  const rawAll=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+  // ── ヘッダー行自動検出 ──
+  let detectedRow=-1;
+  if(HEADER_KEYWORD){
+    for(let i=0;i<rawAll.length;i++){
+      if(rawAll[i].some(c=>String(c).trim()===HEADER_KEYWORD)){detectedRow=i;break;}
+    }
+  }
+  if(detectedRow>=0){
+    _xlsHeaderOffset=detectedRow;
+    document.getElementById('hasHeader').value='1';
+  }else{
+    _xlsHeaderOffset=0;
+  }
+  const data=rawAll.slice(_xlsHeaderOffset);
+  const hasH=document.getElementById('hasHeader').value==='1';
+  document.getElementById('previewTable').innerHTML=data.slice(0,6).map((row,ri)=>{
+    const tag=(ri===0&&hasH)?'th':'td';const bg=(ri===0&&hasH)?'background:var(--navy);color:#fff;':'';
+    return`<tr>${row.map(c=>`<${tag} style="${bg}padding:3px 8px;border:1px solid var(--border)">${c}</${tag}>`).join('')}</tr>`;
+  }).join('');
+  // 自動検出メッセージ
+  const existHint=document.getElementById('headerAutoHint');
+  if(existHint)existHint.remove();
+  if(detectedRow>=0){
+    const msg=document.createElement('div');
+    msg.id='headerAutoHint';
+    msg.style.cssText='font-size:11px;color:#2d6a4f;margin-top:5px;display:flex;align-items:center;gap:4px';
+    msg.innerHTML=`<span>✅</span><span>「${HEADER_KEYWORD}」を含む行を${detectedRow+1}行目に自動検出し、ヘッダーとして設定しました。</span>`;
+    document.getElementById('hasHeader').closest('.fr').after(msg);
+  }
+  document.getElementById('excelPreview').style.display='block';
+  const firstRow=data[0]||[];const nCols=Math.max(firstRow.length,1);
+  const makeOpts=(inc)=>{const none=inc?'<option value="-1">（なし）</option>':'';return none+[...Array(nCols).keys()].map(i=>{const lbl=(hasH&&firstRow[i])?`${i+1}: ${firstRow[i]}`:`列 ${i+1}`;return`<option value="${i}">${lbl}</option>`;}).join('');}
+  const s1=document.getElementById('excelCol1');const s2=document.getElementById('excelCol2');const s3=document.getElementById('excelCol3');
+  // オプション再構築前に現在値を保存
+  const pv1=s1.value,pv2=s2.value,pv3=s3.value;
+  s1.innerHTML=makeOpts(false);s2.innerHTML=makeOpts(true);s3.innerHTML=makeOpts(true);
+  const trySet=(sel,v)=>{if(v!==undefined&&v!==''&&[...sel.options].some(o=>o.value===String(v)))sel.value=String(v);};
+  // _savedColMappingがあれば優先適用（クリアしない→hasHeader変更時も有効）
+  const cm=window._savedColMapping;
+  if(cm?.excel){
+    trySet(s1,cm.excel.col1);trySet(s2,cm.excel.col2);trySet(s3,cm.excel.col3);
+    const t1=document.getElementById('tsvCol1');const t2=document.getElementById('tsvCol2');const t3=document.getElementById('tsvCol3');
+    if(t1&&cm.tsv?.col1!==undefined)t1.value=cm.tsv.col1;
+    if(t2&&cm.tsv?.col2!==undefined)t2.value=cm.tsv.col2;
+    if(t3&&cm.tsv?.col3!==undefined)t3.value=cm.tsv.col3;
+  }else{
+    // 保存データなし→直前の選択値を維持
+    trySet(s1,pv1||'0');trySet(s2,pv2||'-1');trySet(s3,pv3||'-1');
+  }
+}
+
+// ── IMPORT ──
+function importData(){
+  if(!currentRoom){showAlert('dataAlert','先に部屋を選択してください。','e');return;}
+  let rows_data=[],selCols=[],rawHeaderRow=[],hasH=false;
+  if(curTab==='excel'){
+    if(!workbook){showAlert('dataAlert','Excelファイルを読み込んでください。','e');return;}
+    const ws=workbook.Sheets[document.getElementById('sheetName').value];
+    const rawAll=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    const raw=rawAll.slice(_xlsHeaderOffset); // ヘッダー自動検出オフセット適用
+    hasH=document.getElementById('hasHeader').value==='1';
+    rawHeaderRow=hasH?(raw[0]||[]).map(c=>String(c??'').trim()):[];
+    rows_data=(hasH?raw.slice(1):raw).map(r=>r.map(c=>String(c??'').trim()));
+    const c1=parseInt(document.getElementById('excelCol1').value);
+    const c2=parseInt(document.getElementById('excelCol2').value);
+    const c3=parseInt(document.getElementById('excelCol3').value);
+    selCols=[c1];if(c2>=0)selCols.push(c2);if(c3>=0)selCols.push(c3);
+  }else{
+    const rawText=document.getElementById('tsvInput').value;hasH=document.getElementById('tsvHeader').value==='1';
+    const allLines=rawText.split('\n').map(l=>l.trim()).filter(l=>l);
+    if(HEADER_KEYWORD){
+      let tsvDet=-1;
+      for(let i=0;i<allLines.length;i++){
+        if(allLines[i].split(/\t| {2,}/).some(c=>c.trim()===HEADER_KEYWORD)){tsvDet=i;break;}
+      }
+      _tsvHeaderOffset=tsvDet>=0?tsvDet:0;
+    }else{_tsvHeaderOffset=0;}
+    const lines=allLines.slice(_tsvHeaderOffset);
+    if(hasH&&lines.length>0)rawHeaderRow=lines[0].split(/\t| {2,}/).map(c=>String(c??'').trim());
+    rows_data=(hasH?lines.slice(1):lines).map(l=>l.split(/\t| {2,}/).map(c=>String(c??'').trim()));
+    const c1=parseInt(document.getElementById('tsvCol1').value);
+    const c2=parseInt(document.getElementById('tsvCol2').value);const c3=parseInt(document.getElementById('tsvCol3').value);
+    selCols=[c1];if(c2>=0)selCols.push(c2);if(c3>=0)selCols.push(c3);
+  }
+  const ex=rows_data.map(r=>selCols.map(ci=>r[ci]??'')).filter(f=>f[0]);
+  if(!ex.length){showAlert('dataAlert','データが取得できませんでした。','e');return;}
+  window._savedColMapping=null;
+  const maxCols=Math.max(...rows_data.map(r=>r.length),rawHeaderRow.length,1);
+  const alpha=n=>n<26?String.fromCharCode(65+n):`${String.fromCharCode(65+Math.floor(n/26)-1)}${String.fromCharCode(65+n%26)}`;
+  allHeaders=Array.from({length:maxCols},(_,i)=>(rawHeaderRow[i]&&rawHeaderRow[i]!=='')?rawHeaderRow[i]:alpha(i));
+  allRawRows=rows_data.filter(r=>r.some(c=>c!==''));
+  names=[];studentData={};fieldCount=selCols.length;dpSortCol=-1;dpSortDir=1;
+  ex.forEach((fields,i)=>{const key=String(i);names.push(key);studentData[key]={fields,rawRow:allRawRows[i]||[]};});
+  disabledSeats.clear();disableMode=false;document.body.classList.remove('disable-mode');
+  initSeats();_initHistory();
+  // 保存データを復元
+  const today=new Date().toISOString().slice(0,10);
+  const prev=localStorage.getItem(window._pendingRestoreKey||buildSaveKey(today));
+  window._pendingRestoreKey=null;
+  let restored=false;
+  let countMismatch=false;
+  if(prev){
+    try{
+      const d=JSON.parse(prev);
+      if(d.totalStudents===names.length){
+        Object.entries(d.assignments).forEach(([k,idx])=>{const[r,c]=k.split(',').map(Number);if(r<gRows&&c<gCols)seats[r][c]=String(idx);});
+        if(d.disabledSeats){d.disabledSeats.forEach(k=>{const[r,c]=k.split(',').map(Number);if(r<gRows&&c<gCols&&!emptySeats.has(k))disabledSeats.add(k);});}
+        restored=true;
+      }else{
+        countMismatch=true;
+      }
+    }catch(e){}
+  }
+  document.getElementById('nameCount').textContent=names.length;
+  document.getElementById('namePreview').innerHTML=names.map(k=>`<span class="np">${studentData[k].fields[0]}</span>`).join('');
+  document.getElementById('namePreviewArea').style.display='block';
+  updateAutoColLimit();renderChart();_initHistory();goTo(2);
+  if(restored){
+    showAlert('chartAlert',`名簿人数一致。配席を<strong>名簿順に</strong>復元しました。`,'i');
+  }else if(countMismatch){
+    showAlert('chartAlert',`名簿人数不一致。配席を<strong style="color:var(--accent)">リセット</strong>しました。`,'e');
+  }
+  autoCaption();
+}
+function clearData(){
+  names=[];studentData={};fieldCount=1;workbook=null;allRawRows=[];allHeaders=[];dpSortCol=-1;dpSortDir=1;
+  document.getElementById('fileInput').value='';
+  document.getElementById('namePreviewArea').style.display='none';
+  document.getElementById('excelPreview').style.display='none';
+  document.getElementById('sheetSelect').style.display='none';
+  document.getElementById('tsvInput').value='';document.getElementById('dataAlert').innerHTML='';
+}
+
+// ── SEATS ──
+function initSeats(){seats=Array.from({length:gRows},()=>new Array(gCols).fill(null));}
+function _snapshotSeats(){return {s:seats.map(row=>[...row]),d:new Set(disabledSeats)};}
+function pushHistory(){
+  _seatHistory=_seatHistory.slice(0,_seatHistoryIdx+1);
+  _seatHistory.push(_snapshotSeats());
+  if(_seatHistory.length>MAX_HISTORY)_seatHistory.shift();
+  _seatHistoryIdx=_seatHistory.length-1;
+  _updateUndoRedoBtns();
+}
+function undoSeats(){
+  if(_seatHistoryIdx<=0)return;
+  _seatHistoryIdx--;
+  const _snap=_seatHistory[_seatHistoryIdx];
+  seats=_snap.s.map(r=>[...r]);
+  disabledSeats=new Set(_snap.d);
+  renderChart();_updateUndoRedoBtns();
+  showAlert('chartAlert',`↩ 元に戻しました。`,'i');
+}
+function redoSeats(){
+  if(_seatHistoryIdx>=_seatHistory.length-1)return;
+  _seatHistoryIdx++;
+  const _snap=_seatHistory[_seatHistoryIdx];
+  seats=_snap.s.map(r=>[...r]);
+  disabledSeats=new Set(_snap.d);
+  renderChart();_updateUndoRedoBtns();
+  showAlert('chartAlert',`↪ やり直しました。`,'i');
+}
+function _updateUndoRedoBtns(){
+  const u=document.getElementById('undoBtn');const rd=document.getElementById('redoBtn');
+  if(u)u.disabled=_seatHistoryIdx<=0;
+  if(rd)rd.disabled=_seatHistoryIdx>=_seatHistory.length-1;
+}
+function _initHistory(){_seatHistory=[];_seatHistoryIdx=-1;pushHistory();_updateUndoRedoBtns();}
+function onAssignModeChange(){const mode=document.getElementById('assignMode').value;const wrap=document.getElementById('rowLimitWrap');wrap.style.display=mode==='rowFirst'?'flex':'none';}
+function calcAutoColLimit(){
+  let total=0;
+  for(let r=0;r<gRows;r++){for(let ci=0;ci<gCols;ci++){const k=`${r},${ci}`;if(!emptySeats.has(k)&&!disabledSeats.has(k))total++;}if(total>=names.length)return r+1;}
+  return gRows;
+}
+function updateAutoColLimit(){if(document.getElementById('colLimitAuto').checked){document.getElementById('colLimitNum').value=calcAutoColLimit();document.getElementById('colLimitNum').disabled=true;}}
+function onColLimitAutoChange(){const auto=document.getElementById('colLimitAuto').checked;document.getElementById('colLimitNum').disabled=auto;if(auto)updateAutoColLimit();}
+function onColLimitChange(){}
+function columnAssign(){const mode=document.getElementById('assignMode').value;if(mode==='rowFirst')columnAssignRowFirst();else columnAssignBalanced();}
+function columnAssignBalanced(){
+  const alreadyAssigned=new Set();
+  for(let r=0;r<gRows;r++)for(let c=0;c<gCols;c++)if(seats[r][c]!==null)alreadyAssigned.add(seats[r][c]);
+  const preCount=alreadyAssigned.size;
+  let unassigned=names.filter(k=>!alreadyAssigned.has(k));
+  const ord=document.getElementById('studentOrder')?.value||'roster';
+  if(ord==='gakuseki')unassigned=[...unassigned].sort((a,b)=>(studentData[a]?.fields[0]??'').localeCompare(studentData[b]?.fields[0]??''));
+  if(!unassigned.length){
+    showAlert('chartAlert',preCount?`✅ 全員（${names.length}名）が既に配席済みです。`:'受講者データがありません。','i');
+    return;
+  }
+  pushHistory();
+  // 空いている有効席を行→列順で収集し、列→行順でソートして割付
+  const valid=[];
+  for(let r=0;r<gRows;r++)for(let c=0;c<gCols;c++){const k=`${r},${c}`;if(!emptySeats.has(k)&&!disabledSeats.has(k)&&seats[r][c]===null)valid.push([r,c]);}
+  const selected=valid.slice(0,unassigned.length);
+  selected.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+  selected.forEach(([r,c],i)=>seats[r][c]=unassigned[i]);
+  renderChart();
+  {
+    const short=unassigned.length-selected.length;
+    if(short>0&&preCount>0){
+      showAlert('chartAlert',
+        `<strong style="color:var(--accent)">⚠️ 配席済み ${preCount}名を維持しましたが、空席不足のため <u>${short}名を配席できませんでした</u>（${selected.length}/${unassigned.length}名配席）。</strong>`,'e');
+    }else if(short>0){
+      showAlert('chartAlert',
+        `<strong style="color:var(--accent)">⚠️ 空席不足のため <u>${short}名を配席できませんでした</u>（${selected.length}/${unassigned.length}名配席）。</strong>`,'e');
+    }else if(preCount>0){
+      showAlert('chartAlert',
+        `<strong style="color:var(--accent)">⚠️ 配席済み ${preCount}名をそのまま維持し、残り ${unassigned.length}名を空席に割付けました。</strong>`+
+        `　全員を再配席するには「✕ クリア」後に実行してください。`,'i');
+    }else{
+      showAlert('chartAlert',`📍 ${unassigned.length}名を縦順で配席しました。`,'s');
+    }
+  }
+}
+function columnAssignRowFirst(){
+  const isAuto=document.getElementById('colLimitAuto').checked;
+  const limit=isAuto?calcAutoColLimit():Math.max(1,Math.min(gRows,parseInt(document.getElementById('colLimitNum').value)||gRows));
+  document.getElementById('colLimitNum').value=limit;
+  const alreadyAssigned=new Set();
+  for(let r=0;r<gRows;r++)for(let c=0;c<gCols;c++)if(seats[r][c]!==null)alreadyAssigned.add(seats[r][c]);
+  const preCount=alreadyAssigned.size;
+  let unassigned=names.filter(k=>!alreadyAssigned.has(k));
+  const ord=document.getElementById('studentOrder')?.value||'roster';
+  if(ord==='gakuseki')unassigned=[...unassigned].sort((a,b)=>(studentData[a]?.fields[0]??'').localeCompare(studentData[b]?.fields[0]??''));
+  if(!unassigned.length){
+    showAlert('chartAlert',preCount?`✅ 全員（${names.length}名）が既に配席済みです。`:'受講者データがありません。','i');
+    return;
+  }
+  pushHistory();
+  const colOrd=[...Array(gCols).keys()];let idx=0;
+  outer:for(let r=0;r<limit;r++){for(const ci of colOrd){const k=`${r},${ci}`;if(emptySeats.has(k)||disabledSeats.has(k)||seats[r][ci]!==null)continue;if(idx>=unassigned.length)break outer;seats[r][ci]=unassigned[idx++];}}
+  renderChart();
+  {
+    const short=unassigned.length-idx;
+    if(short>0&&preCount>0){
+      showAlert('chartAlert',
+        `<strong style="color:var(--accent)">⚠️ 配席済み ${preCount}名を維持しましたが、空席不足のため <u>${short}名を配席できませんでした</u>（${idx}/${unassigned.length}名配席）。</strong>`,'e');
+    }else if(short>0){
+      showAlert('chartAlert',
+        `<strong style="color:var(--accent)">⚠️ 空席不足のため <u>${short}名を配席できませんでした</u>（${idx}/${unassigned.length}名配席）。</strong>`,'e');
+    }else if(preCount>0){
+      showAlert('chartAlert',
+        `<strong style="color:var(--accent)">⚠️ 配席済み ${preCount}名をそのまま維持し、残り ${unassigned.length}名を空席に割付けました。</strong>`+
+        `　全員を再配席するには「✕ クリア」後に実行してください。`,'i');
+    }else{
+      showAlert('chartAlert',`📍 ${unassigned.length}名を横順で配席しました。`,'s');
+    }
+  }
+}
+function shuffleAssign(){
+  pushHistory();
+  // 配置済みの席を保持し、未配席の学生のみシャッフルして空き席に埋める
+  const placed=new Set();
+  for(let r=0;r<gRows;r++)for(let c=0;c<gCols;c++)if(seats[r][c]!==null)placed.add(seats[r][c]);
+  const unplaced=[...names].filter(n=>!placed.has(n)).sort(()=>Math.random()-.5);
+  const emptyPos=[];
+  for(let r=0;r<gRows;r++)for(let c=0;c<gCols;c++)if(!emptySeats.has(`${r},${c}`)&&!disabledSeats.has(`${r},${c}`)&&seats[r][c]===null)emptyPos.push([r,c]);
+  unplaced.forEach((n,i)=>{if(i<emptyPos.length)seats[emptyPos[i][0]][emptyPos[i][1]]=n;});
+  renderChart();
+  const shortSC=unplaced.length-Math.min(unplaced.length,emptyPos.length);
+  if(shortSC>0){
+    showAlert('chartAlert',
+      `<strong style="color:var(--accent)">⚠️ 空席不足のため <u>${shortSC}名を配席できませんでした</u>（${placed.size}名は配置済み維持）。</strong>`,'e');
+  }else{
+    showAlert('chartAlert',`🔀 シャッフルで配席しました（配置済みの席は維持）。保存した場合、次回は<strong>このシャッフル後の並び順で</strong>復元されます。`,'s');
+  }
+}
+function clearSeats(){pushHistory();initSeats();renderChart();showAlert('chartAlert',`✕ 座席をクリアしました。`,'i');}
+function saveAssignment(){
+  if(!currentRoom||!names.length){showAlert('chartAlert','部屋と名簿を読み込んでから保存してください。','e');return;}
+  const today=new Date().toISOString().slice(0,10);
+  const key=buildSaveKey(today);
+  _doSave(key);
+  showAlert('chartAlert',`💾 保存しました。次回、名簿人数が一致している場合は<strong>名簿順に</strong>復元されます。※入れ換えても人数が同じであれば復元されます`,'s');
+}
+function showSaveAsModal(){
+  if(!currentRoom||!names.length){showAlert('chartAlert','部屋と名簿を読み込んでから保存してください。','e');return;}
+  document.getElementById('saSubject').value='';
+  document.getElementById('saDay').value='';
+  document.getElementById('saPeriod').value='';
+  document.getElementById('saveAsModal').classList.add('show');
+}
+function closeSaveAsModal(){document.getElementById('saveAsModal').classList.remove('show');}
+function execSaveAs(){
+  const today=new Date().toISOString().slice(0,10);
+  const m=currentRoom.meta;
+  const sub=document.getElementById('saSubject').value.trim();
+  const day=document.getElementById('saDay').value;
+  const period=document.getElementById('saPeriod').value;
+  let key=`child_assign__${m.building}__${m.room}__${m.category}__${today}`;
+  if(sub)key+=`__${sub}`;if(day)key+=`__${day}`;if(period)key+=`__${period}`;
+  _doSave(key);
+  closeSaveAsModal();
+  showAlert('chartAlert',`💾 「${[sub,day,period].filter(Boolean).join(' ')||'（追加情報なし）'}」として保存しました。次回、名簿人数が一致している場合は<strong>名簿順に</strong>復元されます。※入れ換えても人数が同じであれば復元されます`,'s');
+  renderSavedDataList();
+}
+function _doSave(key){
+  const asgn={};
+  for(let r=0;r<gRows;r++)for(let c=0;c<gCols;c++)if(seats[r][c]!==null)asgn[`${r},${c}`]=parseInt(seats[r][c]);
+  const colMapping={
+    excel:{col1:document.getElementById('excelCol1').value,col2:document.getElementById('excelCol2').value,col3:document.getElementById('excelCol3').value},
+    tsv:{col1:document.getElementById('tsvCol1').value,col2:document.getElementById('tsvCol2').value,col3:document.getElementById('tsvCol3').value},
+  };
+  try{localStorage.setItem(key,JSON.stringify({totalStudents:names.length,assignments:asgn,disabledSeats:[...disabledSeats],colMapping,timestamp:new Date().toISOString(),meta:currentRoom.meta}));}catch(e){showAlert('chartAlert','保存に失敗しました（容量不足の可能性）','e');}
+}
+
+// ── RENDER ──
+function renderChart(){
+  const rm=document.getElementById('classroom');rm.innerHTML='';rm.dataset.fc=fieldCount;
+  rm.innerHTML+='<div class="blackboard">黒板・ホワイトボード</div>';
+  rm.innerHTML+='<div class="t-desk-area"><div class="t-desk">教 卓</div></div>';
+  const hdr=document.createElement('div');hdr.className='ch-row';
+  for(let ci=0;ci<gCols;ci++){
+    const h=document.createElement('div');h.className='ch';h.textContent=`${ci+1}列`;
+    h.title='disableモード時: この列を一括設定';
+    h.addEventListener('click',()=>{
+      if(!disableMode)return;
+      const valid=[];
+      for(let r=0;r<gRows;r++){const k=`${r},${ci}`;if(!emptySeats.has(k))valid.push({r,k});}
+      const allDis=valid.every(({k})=>disabledSeats.has(k));
+      pushHistory();
+      valid.forEach(({r,k})=>{if(allDis){disabledSeats.delete(k);}else{seats[r][ci]=null;disabledSeats.add(k);}});
+      renderChart();
+    });
+    hdr.appendChild(h);
+    if(colAisles.has(ci)&&ci<gCols-1){const g=document.createElement('div');g.className='ch-ag';hdr.appendChild(g);}
+  }
+  rm.appendChild(hdr);
+  const body=document.createElement('div');body.className='sg-body';
+  for(let r=0;r<gRows;r++){
+    const rowDiv=document.createElement('div');rowDiv.className='sg-row';
+    const lb=document.createElement('div');lb.className='sg-rlbl';lb.textContent=`${r+1}行`;
+    lb.title='disableモード時: この行を一括設定';
+    lb.addEventListener('click',()=>{
+      if(!disableMode)return;
+      const valid=[];
+      for(let ci=0;ci<gCols;ci++){const k=`${r},${ci}`;if(!emptySeats.has(k))valid.push({ci,k});}
+      const allDis=valid.every(({k})=>disabledSeats.has(k));
+      pushHistory();
+      valid.forEach(({ci,k})=>{if(allDis){disabledSeats.delete(k);}else{seats[r][ci]=null;disabledSeats.add(k);}});
+      renderChart();
+    });
+    rowDiv.appendChild(lb);
+    for(let ci=0;ci<gCols;ci++){
+      const k=`${r},${ci}`;
+      const isEmpty=emptySeats.has(k);const isDisabled=disabledSeats.has(k);
+      const seat=document.createElement('div');
+      let cls='seat';
+      if(isEmpty)cls+=' no-desk';
+      else if(isDisabled)cls+=' disabled';
+      else if(seats[r][ci])cls+=' filled';
+      seat.className=cls;seat.dataset.row=r;seat.dataset.col=ci;
+      if(!isEmpty){
+        if(!isDisabled){
+          const sn=document.createElement('span');sn.className='sn';sn.textContent=`R${r+1}C${ci+1}`;seat.appendChild(sn);
+          if(seats[r][ci]){
+            const key=seats[r][ci];const fields=studentData[key]?.fields||[key];
+            const inner=document.createElement('div');inner.className='seat-inner';
+            fields.forEach((f,i)=>{const el=document.createElement('div');el.className=i===0?'sf-main':'sf-sub';el.textContent=f;inner.appendChild(el);});
+            seat.appendChild(inner);
+          }else{seat.style.color='#ccc';seat.appendChild(document.createTextNode('＋'));}
+          seat.draggable=(!disableMode)&&!!seats[r][ci];
+          seat.addEventListener('dragstart',e=>{dragSrc={type:'seat',row:r,col:ci};seat.classList.add('drag-src');e.dataTransfer.effectAllowed='move';});
+          seat.addEventListener('dragover',e=>{e.preventDefault();seat.classList.add('drag-over');});
+          seat.addEventListener('dragleave',()=>seat.classList.remove('drag-over'));
+          seat.addEventListener('drop',e=>{
+            e.preventDefault();seat.classList.remove('drag-over');
+            const tr=+seat.dataset.row,tc=+seat.dataset.col;if(!dragSrc)return;
+            pushHistory();
+            if(dragSrc.type==='seat'){const sr=dragSrc.row,sc=dragSrc.col;if(sr===tr&&sc===tc){_seatHistory.pop();_seatHistoryIdx--;return;}[seats[tr][tc],seats[sr][sc]]=[seats[sr][sc],seats[tr][tc]];}
+            else if(dragSrc.type==='chip')seats[tr][tc]=dragSrc.name;
+            dragSrc=null;renderChart();
+          });
+          seat.addEventListener('dragend',()=>{document.querySelectorAll('.seat').forEach(s=>s.classList.remove('drag-src','drag-over'));});
+        }
+        seat.addEventListener('click',()=>{
+          const k2=`${r},${ci}`;
+          if(disableMode){
+            if(disabledSeats.has(k2)){disabledSeats.delete(k2);}
+            else{pushHistory();seats[r][ci]=null;disabledSeats.add(k2);}
+            renderChart();
+          }else{
+            if(disabledSeats.has(k2)){disabledSeats.delete(k2);renderChart();}
+            else if(seats[r][ci]){pushHistory();seats[r][ci]=null;renderChart();}
+          }
+        });
+      }
+      rowDiv.appendChild(seat);
+      if(colAisles.has(ci)&&ci<gCols-1){const ag=document.createElement('div');ag.className='col-ag';rowDiv.appendChild(ag);}
+    }
+    body.appendChild(rowDiv);
+    if(rowAisles.has(r)&&r<gRows-1){const sp=document.createElement('div');sp.className='row-as';const inn=document.createElement('div');inn.className='row-as-in';sp.appendChild(inn);body.appendChild(sp);}
+  }
+  rm.appendChild(body);updateSidebar();updateInfoBar();
+}
+function toggleDisableMode(){
+  disableMode=!disableMode;
+  document.body.classList.toggle('disable-mode',disableMode);
+  const btn=document.getElementById('disableModeBtn');
+  if(disableMode){btn.className='btn btn-sm mode-badge';btn.textContent='🚫 使わない席設定中（クリックで終了）';}
+  else{btn.className='btn btn-o btn-sm';btn.textContent='🚫 使わない席を設定';}
+}
+function clearDisabled(){pushHistory();disabledSeats.clear();renderChart();}
+function getAssigned(){const s=new Set();seats.forEach(row=>row.forEach(n=>{if(n)s.add(n);}));return s;}
+function updateSidebar(){
+  const asgn=getAssigned();
+  const list=document.getElementById('studentList');list.innerHTML='';
+  names.forEach(key=>{
+    const displayName=studentData[key]?.fields[0]??key;
+    const ch=document.createElement('div');ch.className='st-chip'+(asgn.has(key)?' assigned':'');
+    ch.innerHTML=`<span>${asgn.has(key)?'✓':'👤'}</span>${displayName}`;
+    if(!asgn.has(key)){ch.draggable=true;ch.addEventListener('dragstart',e=>{dragSrc={type:'chip',name:key};e.dataTransfer.effectAllowed='copy';});ch.addEventListener('dragend',()=>{document.querySelectorAll('.seat').forEach(s=>s.classList.remove('drag-over'));dragSrc=null;});}
+    list.appendChild(ch);
+  });
+  renderDataPanel(asgn);
+}
+function renderDataPanel(asgn){
+  const head=document.getElementById('dpHead');const body=document.getElementById('dpBody');const uc=document.getElementById('upCount');
+  if(!head||!body)return;
+  if(!names.length){head.innerHTML='';body.innerHTML='<tr><td style="padding:10px 12px;color:var(--text-m);font-style:italic">データが読み込まれていません</td></tr>';if(uc)uc.textContent='0';return;}
+  const unassignedCount=names.filter(k=>!asgn.has(k)).length;
+  if(uc)uc.textContent=unassignedCount;
+  const cols=['登録順',...allHeaders,'配席'];
+  const hRow=document.createElement('tr');
+  cols.forEach((h,ci)=>{
+    const th=document.createElement('th');
+    const realCol=ci===0?-1:(ci<=allHeaders.length?ci-1:-2);
+    const isSort=(ci===0&&dpSortCol===-1)||(ci>0&&ci<=allHeaders.length&&dpSortCol===ci-1);
+    th.className=isSort?'sort-active':'';
+    const ic=isSort?(dpSortDir===1?'▲':'▼'):'⇅';
+    th.innerHTML=`${h}<i class="sort-ic">${ic}</i>`;
+    if(realCol!==-2)th.onclick=()=>sortDataPanel(realCol);else th.style.cursor='default';
+    hRow.appendChild(th);
+  });
+  head.innerHTML='';head.appendChild(hRow);
+  let order=[...names];
+  if(dpSortCol===-1){order.sort((a,b)=>dpSortDir*(parseInt(a)-parseInt(b)));}
+  else{order.sort((a,b)=>{const va=(studentData[a]?.rawRow||[])[dpSortCol]??'';const vb=(studentData[b]?.rawRow||[])[dpSortCol]??'';const na=parseFloat(va),nb=parseFloat(vb);if(!isNaN(na)&&!isNaN(nb))return dpSortDir*(na-nb);return dpSortDir*va.localeCompare(vb,'ja');});}
+  body.innerHTML='';
+  order.forEach(key=>{
+    const reg=parseInt(key)+1;const row=studentData[key]?.rawRow||[];const isAsgn=asgn.has(key);
+    const tr=document.createElement('tr');tr.className=isAsgn?'dp-row-assigned':'dp-row-unassigned';tr.dataset.key=key;
+    const td0=document.createElement('td');td0.textContent=reg;td0.style.color='var(--text-m)';tr.appendChild(td0);
+    allHeaders.forEach((_,ci)=>{const td=document.createElement('td');td.textContent=row[ci]??'';tr.appendChild(td);});
+    const tdS=document.createElement('td');
+    if(isAsgn){tdS.innerHTML='<span class="dp-assigned-badge">✓ 配席済</span>';tr.style.cursor='pointer';tr.title='クリックして席を強調表示';tr.onclick=()=>highlightSeat(key);}
+    else{tdS.textContent='—';tr.draggable=true;tr.addEventListener('dragstart',e=>{dragSrc={type:'chip',name:key};tr.style.opacity='.5';e.dataTransfer.effectAllowed='copy';});tr.addEventListener('dragend',()=>{tr.style.opacity='';dragSrc=null;});}
+    tr.appendChild(tdS);body.appendChild(tr);
+  });
+}
+function sortDataPanel(col){if(dpSortCol===col){dpSortDir*=-1;}else{dpSortCol=col;dpSortDir=1;}renderDataPanel(getAssigned());}
+let _highlightedKey=null;
+function highlightSeat(key){
+  if(_highlightedKey===key){
+    document.querySelectorAll('#dpBody tr').forEach(r=>r.classList.remove('dp-row-highlight'));
+    document.querySelectorAll('.seat.dp-seat-highlight').forEach(s=>s.classList.remove('dp-seat-highlight'));
+    _highlightedKey=null;return;
+  }
+  _highlightedKey=key;
+  document.querySelectorAll('#dpBody tr').forEach(r=>r.classList.remove('dp-row-highlight'));
+  const row=document.querySelector(`#dpBody tr[data-key="${key}"]`);if(row){row.classList.add('dp-row-highlight');row.scrollIntoView({behavior:'smooth',block:'nearest'});}
+  document.querySelectorAll('.seat.dp-seat-highlight').forEach(s=>s.classList.remove('dp-seat-highlight'));
+  for(let r=0;r<gRows;r++)for(let c=0;c<gCols;c++){if(seats[r][c]===key){const sel=document.querySelector(`.seat[data-row="${r}"][data-col="${c}"]`);if(sel){sel.classList.add('dp-seat-highlight');sel.scrollIntoView({behavior:'smooth',block:'nearest'});}}}
+}
+let _dpFloating=false,_dpDx=0,_dpDy=0;
+function toggleDpFloat(){
+  const panel=document.getElementById('dpPanel');const btn=document.getElementById('dpFloatBtn');
+  _dpFloating=!_dpFloating;
+  if(_dpFloating){
+    const rect=panel.getBoundingClientRect();
+    panel.classList.add('dp-floating');panel.style.left=rect.left+'px';panel.style.top=rect.top+'px';panel.style.transform='none';
+    btn.textContent='📌 固定表示';
+    document.getElementById('dpPanelHdr').addEventListener('mousedown',_dpDragStart);
+  }else{
+    panel.classList.remove('dp-floating');panel.style.left='';panel.style.top='';panel.style.transform='';
+    btn.textContent='🗗 浮動表示';
+    document.getElementById('dpPanelHdr').removeEventListener('mousedown',_dpDragStart);
+  }
+}
+function _dpDragStart(e){
+  if(e.target.closest('button,a,input,select,th'))return;
+  const panel=document.getElementById('dpPanel');const rect=panel.getBoundingClientRect();
+  _dpDx=e.clientX-rect.left;_dpDy=e.clientY-rect.top;
+  document.addEventListener('mousemove',_dpDragMove);document.addEventListener('mouseup',_dpDragEnd,{once:true});e.preventDefault();
+}
+function _dpDragMove(e){const panel=document.getElementById('dpPanel');panel.style.left=(e.clientX-_dpDx)+'px';panel.style.top=Math.max(0,e.clientY-_dpDy)+'px';}
+function _dpDragEnd(){document.removeEventListener('mousemove',_dpDragMove);}
+function updateInfoBar(){
+  const total=gRows*gCols-emptySeats.size;const disabled=disabledSeats.size;const valid=total-disabled;const asgn=getAssigned().size;
+  document.getElementById('infoBar').innerHTML=`<span>受講者数: <strong>${names.length}名</strong></span><span>有効席数: <strong>${valid}席</strong></span><span>使わない席: <strong>${disabled}席</strong></span><span>配席済: <strong>${asgn}名</strong></span><span>空席: <strong>${valid-asgn}席</strong></span>`+(disableMode?`<span class="mode-badge" style="font-size:11px">🚫 使わない席設定モード</span>`:`<span style="font-size:11px;color:var(--text-m)">ドラッグで移動 / クリックで削除</span>`);
+}
+function showAlert(id,msg,type){const el=document.getElementById(id);if(!el)return;el.innerHTML=`<div class="alert alert-${type}">${msg}</div>`;}
+function clearAllAlerts(){['roomAlert','dataAlert','chartAlert'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='';});}
+function doPrint(teacher){
+  clearAllAlerts();
+  if(teacher)document.body.classList.add('teacher-print');
+  window.print();
+  if(teacher)window.addEventListener('afterprint',()=>document.body.classList.remove('teacher-print'),{once:true});
+}
+function checkPrintUnassigned(teacher){
+  clearAllAlerts();
+  const assigned=new Set();
+  for(let r=0;r<gRows;r++)for(let c=0;c<gCols;c++)if(seats[r][c]!==null)assigned.add(seats[r][c]);
+  const unassigned=names.filter(n=>!assigned.has(n));
+  if(unassigned.length>0){
+    const ov=document.getElementById('printConfirmOverlay');
+    const msg=document.getElementById('printConfirmMsg');
+    if(ov&&msg){
+      msg.textContent=unassigned.length+'名が未配席です。未配席の学生は座席表に含まれません。このまま印刷しますか？';
+      ov.dataset.teacher=teacher?'1':'';
+      ov.classList.add('show');
+      return;
+    }
+  }
+  doPrint(teacher);
+}
+function studentPrint(){checkPrintUnassigned(false);}
+function teacherPrint(){checkPrintUnassigned(true);}
+function backupData(){
+  const data={};
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k.startsWith('child_assign__')){try{data[k]=JSON.parse(localStorage.getItem(k));}catch(e){data[k]=localStorage.getItem(k);}}
+  }
+  if(!Object.keys(data).length){showAlert('roomAlert','バックアップ対象のデータがありません。','e');return;}
+  const json=JSON.stringify({version:1,exportedAt:new Date().toISOString(),data},null,2);
+  const blob=new Blob([json],{type:'application/json;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`座席表バックアップ_${new Date().toISOString().slice(0,10)}.json`;a.click();
+  showAlert('roomAlert',`${Object.keys(data).length}件のデータをバックアップしました。`,'s');
+}
+function importBackup(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const json=JSON.parse(ev.target.result);
+      const entries=json.data||json;
+      if(typeof entries!=='object'||Array.isArray(entries))throw new Error('形式が不正です');
+      let count=0,skipped=0;
+      Object.entries(entries).forEach(([k,v])=>{
+        if(!k.startsWith('child_assign__')){skipped++;return;}
+        try{localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));count++;}catch(err){skipped++;}
+      });
+      renderSavedDataList();
+      showAlert('roomAlert',`${count}件を復元しました。${skipped?` (${skipped}件スキップ)`:''}　※名簿を読み込む際、保存時と人数が異なる場合は配席がリセットされます。`,'s');
+    }catch(err){showAlert('roomAlert',`読込に失敗しました: ${err.message}`,'e');}
+    e.target.value='';
+  };
+  reader.readAsText(file,'utf-8');
+}
+
+// ── CSV IMPORT ──
+function parseCSV(text){
+  const rows=[];
+  for(const line of text.split(/\r?\n/)){
+    if(!line.trim())continue;
+    const row=[];let cur='',inQ=false;
+    for(let i=0;i<line.length;i++){
+      const ch=line[i];
+      if(ch==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
+      else if(ch===','&&!inQ){row.push(cur);cur='';}
+      else cur+=ch;
+    }
+    row.push(cur);rows.push(row);
+  }
+  return rows;
+}
+function importCSVFile(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const text=ev.target.result.replace(/^﻿/,'');
+    const rows=parseCSV(text);
+    if(!rows.length){showAlert('chartAlert','CSVが空または無効です','e');return;}
+    // 名簿の学籍番号（第1要素の先頭6文字）→ keys のマップ
+    const rosterMap=new Map();
+    names.forEach(key=>{
+      const f0=(studentData[key]?.fields[0]||'').trim();
+      const id=f0.slice(0,6);
+      if(id)rosterMap.set(id,key);
+    });
+    pushHistory();
+    initSeats();
+    let placed=0,notFound=0;
+    const isAisleLine=r=>r.every(c=>c==='□'||c==='');
+    const colMapping=[];
+    if(rows[0])rows[0].forEach((cell,ci)=>{colMapping.push(cell==='□'?null:ci);});
+    let dataRow=0;
+    rows.forEach(row=>{
+      if(dataRow>=gRows)return;
+      if(isAisleLine(row))return;
+      let dataCol=0;
+      colMapping.forEach((srcIdx)=>{
+        if(dataCol>=gCols)return;
+        if(srcIdx===null){dataCol++;return;}
+        const cell=(row[srcIdx]||'').trim();
+        const k=`${dataRow},${dataCol}`;
+        if(cell==='X'||emptySeats.has(k)){dataCol++;return;}
+        if(cell){
+          const id=cell.slice(0,6);
+          const nameKey=rosterMap.get(id);
+          if(nameKey!==undefined){seats[dataRow][dataCol]=nameKey;placed++;}
+          else{notFound++;}
+        }
+        dataCol++;
+      });
+      dataRow++;
+    });
+    renderChart();
+    let msg=`CSVから ${placed} 名の配席を読み込みました。`;
+    if(notFound>0)msg+=`　<strong style="color:var(--accent)">${notFound}名は名簿に載っていなかったため削除しています。</strong>`;
+    showAlert('chartAlert',msg,'s');
+  };
+  reader.readAsText(file,'utf-8');
+  e.target.value='';
+}
+
+// ── CSV EXPORT ──
+function exportCSV(){
+  if(!currentRoom){showAlert('chartAlert','部屋を選択してください。','e');return;}
+  const colOrd=[...Array(gCols).keys()];
+  // 列レイアウト（通路を含む）を構築
+  const colLayout=[];
+  colOrd.forEach((ci,idx)=>{
+    colLayout.push({type:'seat',col:ci});
+    if(colAisles.has(ci)&&idx<gCols-1)colLayout.push({type:'aisle'});
+  });
+  const rows=[];
+  for(let r=0;r<gRows;r++){
+    const row=colLayout.map(({type,col})=>{
+      if(type==='aisle')return'□';
+      const k=`${r},${col}`;
+      if(emptySeats.has(k))return'X';
+      if(disabledSeats.has(k))return'';
+      const key=seats[r][col];
+      if(!key)return'';
+      const fields=studentData[key]?.fields||[key];
+      return fields.filter(f=>f).join('/');
+    });
+    rows.push(row);
+    if(rowAisles.has(r)&&r<gRows-1)rows.push(colLayout.map(()=>'□'));
+  }
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  const m=currentRoom.meta;
+  const label=[m.building,m.room,m.subject].filter(Boolean).join('_')||'seating';
+  a.download=`座席表_${label}_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+function syncCaption(src){
+  const raw=src.innerHTML;
+  const txt=src.innerText||src.textContent||'';
+  const target=document.getElementById('printCaptionText');
+  const bar=document.getElementById('captionPreviewEdit');
+  if(target&&src!==target)target.innerHTML=raw;
+  if(bar&&src!==bar)bar.innerHTML=raw;
+  const caption=document.getElementById('printCaption');
+  if(caption)caption.style.display=txt.trim()?'block':'none';
+}
+function autoCaption(){
+  if(!currentRoom)return;
+  const m=currentRoom.meta;
+  const sub=document.getElementById('optSubject')?.value.trim()||m.subject||'';
+  const day=document.getElementById('optDay')?.value||'';
+  const period=document.getElementById('optPeriod')?.value||'';
+  const parts=[m.building,m.room,m.category==='class'?'授業':'試験',sub,day?day+'曜':'',period?period+'限':''].filter(Boolean);
+  const bar=document.getElementById('captionPreviewEdit');
+  if(bar){bar.innerText=parts.join('　');syncCaption(bar);}
+}
+function clearCaption(){
+  const bar=document.getElementById('captionPreviewEdit');
+  if(bar){bar.innerHTML='';syncCaption(bar);}
+}
+
+// XLSX AVAILABILITY CHECK
+function checkXlsxAvailability(){
+  if(window._xlsxFailed||typeof XLSX==='undefined'){
+    curTab='tsv';
+    const tabBar=document.querySelector('#tab-excel')?.closest('.panel')?.querySelector('.tab-bar');
+    if(tabBar)tabBar.style.display='none';
+    const excelPane=document.getElementById('tab-excel');
+    const tsvPane=document.getElementById('tab-tsv');
+    if(excelPane)excelPane.classList.remove('active');
+    if(tsvPane){
+      tsvPane.classList.add('active');
+      const notice=document.createElement('div');
+      notice.style.cssText='font-size:11px;color:var(--text-m);margin-bottom:10px;padding:6px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;';
+      notice.textContent='※ Excelライブラリの読み込みに失敗したため、TSV入力のみ利用できます。';
+      tsvPane.insertBefore(notice,tsvPane.firstChild);
+    }
+  }
+}
+
+// INIT
+initRoomUI();renderSavedDataList();
+checkXlsxAvailability();
+// 個人情報保護：ページを離れる前にTSV入力欄をクリア
+window.addEventListener('beforeunload',function(){
+  const ta=document.getElementById('tsvInput');
+  if(ta)ta.value='';
+});
+</script>
+</body>
+</html>
